@@ -1,0 +1,19 @@
+# build output
+engine/target/
+app/.build/
+build/
+web/dist/
+web/.wrangler/
+node_modules/
+
+# local data and secrets
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
+.env.*
+.dev.vars
+*.pem
+
+# macOS
+.DS_Store
