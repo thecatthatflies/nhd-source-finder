@@ -231,3 +231,17 @@ test("unknown routes and wrong methods", async () => {
   assert.equal((await worker.fetch(req("/api/session"), env)).status, 405);
   assert.equal((await worker.fetch(req("/", { method: "POST" }), env)).status, 405);
 });
+
+test("strict checks can be relaxed for Turnstile's test keys, and only then", async () => {
+  // Test keys answer with success but no action or hostname.
+  const loose = makeEnv({ TURNSTILE_STRICT: "false" });
+  const net = mockNetwork({ turnstile: { success: true } });
+  try {
+    const res = await worker.fetch(req("/api/session", { method: "POST", body: JSON.stringify({ token: "dummy" }), headers: { origin: HOST } }), loose);
+    assert.equal(res.status, 200);
+    const strict = await worker.fetch(req("/api/session", { method: "POST", body: JSON.stringify({ token: "dummy" }), headers: { origin: HOST } }), makeEnv());
+    assert.equal(strict.status, 403);
+  } finally {
+    net.restore();
+  }
+});

@@ -21,8 +21,9 @@ not_found_handling = "none"
 TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
 # The engine's address, reachable from Cloudflare (a Tunnel hostname works well).
 ORIGIN_URL = "https://engine.example.com"
-# Set to "false" only when developing with Turnstile's test keys.
-CHECK_HOSTNAME = "true"
+# Checks that each token was made for the right action on this site. Only set to "false"
+# when developing with Turnstile's test keys, which don't report either.
+TURNSTILE_STRICT = "true"
 
 # Per-IP rate limits (the period must be 10 or 60 seconds).
 [[ratelimits]]

@@ -89,8 +89,13 @@ async function page(env, request, path) {
   });
 }
 
-function hostToCheck(env, url) {
-  return env.CHECK_HOSTNAME === "false" ? undefined : url.hostname;
+/**
+ * What a valid token must say about itself. Strict by default. Turnstile's published test keys
+ * report no action or hostname, so local development can relax this with TURNSTILE_STRICT=false.
+ */
+function expectations(env, url, action) {
+  if (env.TURNSTILE_STRICT === "false") return {};
+  return { expectedAction: action, expectedHostname: url.hostname };
 }
 
 function checkFailed(result) {
@@ -126,8 +131,7 @@ async function api(request, env, url) {
     secret: env.TURNSTILE_SECRET,
     token: request.headers.get("x-turnstile"),
     ip,
-    expectedAction: route.action,
-    expectedHostname: hostToCheck(env, url),
+    ...expectations(env, url, route.action),
   });
   if (!verdict.ok) return checkFailed(verdict);
 
@@ -170,8 +174,7 @@ async function startSession(request, env, url, ip, ua) {
     secret: env.TURNSTILE_SECRET,
     token: body?.token,
     ip,
-    expectedAction: "enter",
-    expectedHostname: hostToCheck(env, url),
+    ...expectations(env, url, "enter"),
   });
   if (!verdict.ok) return checkFailed(verdict);
 
