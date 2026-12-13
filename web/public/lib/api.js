@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-const GENERIC = "Something went wrong. Try again in a moment.";
+const GENERIC = "something went wrong. try again in a moment.";
 
 export async function call(path, params, action, signal) {
   let token;
@@ -20,8 +20,8 @@ export async function call(path, params, action, signal) {
     if (err instanceof CheckError) {
       throw new ApiError(
         err.kind === "blocked"
-          ? "The quick check couldn't load. Some school networks block it, so try another network or reload the page."
-          : "The quick check didn't finish. Give it another try.",
+          ? "the quick check couldn't load. some school networks block it, so try another network or reload the page."
+          : "the quick check didn't finish. give it another try.",
         "check",
       );
     }
@@ -38,7 +38,7 @@ export async function call(path, params, action, signal) {
     res = await fetch(`${path}?${qs}`, { headers: { "x-turnstile": token }, credentials: "same-origin", cache: "no-store", signal });
   } catch (err) {
     if (err?.name === "AbortError") throw err;
-    throw new ApiError("Couldn't connect. Check your internet and try again.", "offline");
+    throw new ApiError("couldn't connect. check your internet and try again.", "offline");
   }
 
   const data = await res.json().catch(() => null);

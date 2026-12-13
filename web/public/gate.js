@@ -28,7 +28,7 @@ function loadTurnstile() {
 }
 
 async function enter(token) {
-  say("Looks good. Opening Source Finder…");
+  say("looks good. opening source finder…");
   let res;
   try {
     res = await fetch("/api/session", {
@@ -38,14 +38,14 @@ async function enter(token) {
       credentials: "same-origin",
     });
   } catch {
-    return fail("We couldn't reach the site. Check your connection and try again.");
+    return fail("we couldn't reach the site. check your connection and try again.");
   }
   if (res.ok) {
     location.reload();
     return;
   }
   const data = await res.json().catch(() => null);
-  fail(data?.error || "That didn't work. Give it another try.");
+  fail(data?.error || "that didn't work. give it another try.");
 }
 
 function fail(message) {
@@ -56,7 +56,7 @@ function fail(message) {
 
 function render() {
   retryBtn.hidden = true;
-  say("Running the check…");
+  say("running the check…");
   if (widgetId !== null) {
     window.turnstile.remove(widgetId);
     widgetId = null;
@@ -67,15 +67,15 @@ function render() {
     action: "enter",
     theme: "auto",
     callback: enter,
-    "error-callback": () => fail("The check ran into a problem. Try it again."),
-    "expired-callback": () => fail("The check timed out. Try it again."),
-    "timeout-callback": () => fail("The check timed out. Try it again."),
-    "unsupported-callback": () => fail("This browser can't run the check. Try a different browser."),
+    "error-callback": () => fail("the check ran into a problem. try it again."),
+    "expired-callback": () => fail("the check timed out. try it again."),
+    "timeout-callback": () => fail("the check timed out. try it again."),
+    "unsupported-callback": () => fail("this browser can't run the check. try a different browser."),
   });
 }
 
 retryBtn.addEventListener("click", render);
 
 loadTurnstile().then(render, () =>
-  fail("The check isn't loading. Some school networks block it, so see the tips below."),
+  fail("the check isn't loading. some school networks block it, so see the tips below."),
 );

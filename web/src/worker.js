@@ -16,16 +16,16 @@ import { hasAssets, loadAsset } from "./assets.js";
 const PUBLIC_FILES = new Set(["/tokens.css", "/gate.css", "/gate.js", "/favicon.svg", "/robots.txt"]);
 
 const SAY = {
-  setup: "This site is being set up. Please try again in a little while.",
-  slowDown: "That was a lot at once. Wait a few seconds and try again.",
-  check: "We couldn't confirm you're a person. Give it another go.",
-  checkDown: "We couldn't run the quick check just now. Try again in a moment.",
-  expired: "Your visit timed out. Reload the page to keep going.",
-  engineDown: "The research databases aren't answering right now. Try again in a moment.",
-  badRequest: "That request didn't look right.",
-  notFound: "We couldn't find that.",
-  method: "That isn't allowed here.",
-  paused: "Source Finder is taking a break. Please check back soon.",
+  setup: "this site is being set up. please try again in a little while.",
+  slowDown: "that was a lot at once. wait a few seconds and try again.",
+  check: "we couldn't confirm you're a person. give it another go.",
+  checkDown: "we couldn't run the quick check just now. try again in a moment.",
+  expired: "your visit timed out. reload the page to keep going.",
+  engineDown: "the research databases aren't answering right now. try again in a moment.",
+  badRequest: "that request didn't look right.",
+  notFound: "we couldn't find that.",
+  method: "that isn't allowed here.",
+  paused: "source finder is taking a break. please check back soon.",
 };
 
 export default {
@@ -34,7 +34,7 @@ export default {
       return secure(await handle(request, env));
     } catch (err) {
       console.error("unhandled", err instanceof Error ? err.message : String(err));
-      return secure(json({ error: "Something went wrong on our end. Try again in a moment." }, 500));
+      return secure(json({ error: "something went wrong on our end. try again in a moment." }, 500));
     }
   },
 };
