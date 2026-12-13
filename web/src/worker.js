@@ -57,7 +57,7 @@ async function handle(request, env) {
     return new Response(SAY.method, { status: 405, headers: { allow: "GET, HEAD" } });
   }
 
-  if (PUBLIC_FILES.has(path)) return asset(env, request, path, "public, max-age=3600");
+  if (PUBLIC_FILES.has(path)) return asset(env, request, path, "public, no-cache");
 
   const session = await currentSession(request, env);
   if (path === "/" || path === "/index.html") return page(env, request, session ? "/app.html" : "/gate.html");
@@ -71,11 +71,17 @@ async function currentSession(request, env) {
 }
 
 async function asset(env, request, path, cacheControl) {
-  const res = await env.ASSETS.fetch(new Request(new URL(path, request.url), { method: "GET" }));
-  if (!res.ok) return new Response(SAY.notFound, { status: 404, headers: { "cache-control": "no-store" } });
-  const headers = new Headers(res.headers);
-  headers.set("cache-control", cacheControl);
-  return new Response(request.method === "HEAD" ? null : res.body, { status: 200, headers });
+  // Pass conditional headers through so repeat visits get a tiny 304 instead of the whole file.
+  const headers = new Headers();
+  for (const h of ["if-none-match", "if-modified-since"]) {
+    const v = request.headers.get(h);
+    if (v) headers.set(h, v);
+  }
+  const res = await env.ASSETS.fetch(new Request(new URL(path, request.url), { method: "GET", headers }));
+  if (res.status !== 304 && !res.ok) return new Response(SAY.notFound, { status: 404, headers: { "cache-control": "no-store" } });
+  const out = new Headers(res.headers);
+  out.set("cache-control", cacheControl);
+  return new Response(res.status === 304 || request.method === "HEAD" ? null : res.body, { status: res.status, headers: out });
 }
 
 /** An HTML page with the public Turnstile site key filled in. */

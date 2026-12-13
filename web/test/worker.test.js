@@ -25,7 +25,9 @@ function makeEnv(extra = {}) {
     ASSETS: {
       fetch: async (req) => {
         const body = FILES[new URL(req.url).pathname];
-        return body === undefined ? new Response("nf", { status: 404 }) : new Response(body, { headers: { "content-type": "text/plain" } });
+        if (body === undefined) return new Response("nf", { status: 404 });
+        if (req.headers.get("if-none-match") === '"v1"') return new Response(null, { status: 304, headers: { etag: '"v1"' } });
+        return new Response(body, { headers: { "content-type": "text/plain", etag: '"v1"' } });
       },
     },
     ...extra,
@@ -244,4 +246,14 @@ test("strict checks can be relaxed for Turnstile's test keys, and only then", as
   } finally {
     net.restore();
   }
+});
+
+test("repeat visits to shared files get a small 304 and are always revalidated", async () => {
+  const env = makeEnv();
+  const first = await worker.fetch(req("/tokens.css"), env);
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get("cache-control"), "public, no-cache");
+  const again = await worker.fetch(req("/tokens.css", { headers: { "if-none-match": '"v1"' } }), env);
+  assert.equal(again.status, 304);
+  assert.equal(await again.text(), "");
 });
