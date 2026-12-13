@@ -6,7 +6,7 @@ import Observation
 @Observable
 final class Store {
     // Connection
-    var serverURL: String = UserDefaults.standard.string(forKey: "serverURL") ?? "http://192.168.4.23:8787" {
+    var serverURL: String = UserDefaults.standard.string(forKey: "serverURL") ?? "http://127.0.0.1:8787" {
         didSet { UserDefaults.standard.set(serverURL, forKey: "serverURL") }
     }
     var serverOnline: Bool? = nil
