@@ -1,16 +1,20 @@
-// Source Finder: wiring. State lives here, drawing lives in lib/.
+// source finder: wiring. state lives here, drawing lives in lib/.
 
 import * as bib from "./lib/bib.js";
 import { setup as setupCheck } from "./lib/check.js";
 import { call, ApiError } from "./lib/api.js";
-import { renderStart, renderLoading, renderNotice, renderResults, refreshSaved } from "./lib/results.js";
-import { openCite, openBibliography, printBibliography } from "./lib/panels.js";
+import { renderStart, renderLoading, renderNotice, renderResults, refreshSaved, markSelected } from "./lib/results.js";
+import { renderDetail, renderDetailEmpty } from "./lib/detail.js";
+import { openBibliography, printBibliography } from "./lib/panels.js";
 
 const $ = (id) => document.getElementById(id);
+const shell = $("search");
 const view = $("view");
-const form = $("search");
+const detailPane = $("detail-body");
+const form = shell;
 const EXAMPLES = ["Rosa Parks", "Dust Bowl", "Cuban Missile Crisis", "Women's suffrage", "Apollo 11"];
 const PAGE = 20;
+const DEFAULT_WINDOW = 10;
 
 // ---------- storage ----------
 
@@ -56,8 +60,10 @@ function setStyle(s) {
 
 function updateCount() {
   const n = items.length;
-  $("bib-count").textContent = String(n);
-  $("bib-count").setAttribute("aria-label", `${n} ${n === 1 ? "source" : "sources"} saved`);
+  const pill = $("bib-count");
+  pill.hidden = n === 0;
+  pill.textContent = String(n);
+  pill.setAttribute("aria-label", `${n} ${n === 1 ? "source" : "sources"} saved`);
 }
 
 // ---------- small things ----------
@@ -86,7 +92,7 @@ setupCheck({
   },
 });
 
-// ---------- search ----------
+// ---------- filters ----------
 
 const MEDIA = [...form.querySelectorAll('input[name="media"]')];
 const yearOf = (id) => {
@@ -95,60 +101,104 @@ const yearOf = (id) => {
 };
 
 function collectParams() {
-  const kind = form.querySelector('input[name="kind"]:checked')?.value ?? "any";
-  const media = MEDIA.filter((m) => m.checked).map((m) => m.value).join(",");
+  const win = Number($("window").value) || DEFAULT_WINDOW;
   return {
     q: $("q").value.trim(),
     phrase: $("phrase").value.trim(),
     exclude: $("exclude").value.trim(),
     event_from: yearOf("event_from"),
     event_to: yearOf("event_to"),
+    window: win === DEFAULT_WINDOW ? "" : String(win),
     from: yearOf("from"),
     to: yearOf("to"),
-    kind: kind === "any" ? "" : kind,
-    media,
+    include_undated: $("include_undated").checked ? "" : "false",
+    kind: $("kind").value === "any" ? "" : $("kind").value,
+    prefer_primary: $("prefer_primary").checked ? "" : "false",
+    media: MEDIA.filter((m) => m.checked).map((m) => m.value).join(","),
     min_trust: $("min_trust").value === "0" ? "" : $("min_trust").value,
     sort: $("sort").value === "best" ? "" : $("sort").value,
   };
 }
 
-const REFINE_KEYS = ["phrase", "exclude", "event_from", "event_to", "from", "to", "kind", "media", "min_trust", "sort"];
+const FILTER_KEYS = ["phrase", "exclude", "event_from", "event_to", "window", "from", "to", "include_undated", "kind", "prefer_primary", "media", "min_trust"];
+const hasFilters = (params) => FILTER_KEYS.some((k) => params[k]);
 
-function updateRefineCount(params) {
-  const n = REFINE_KEYS.filter((k) => params[k]).length;
-  const pill = $("refine-count");
-  pill.hidden = n === 0;
-  pill.textContent = String(n);
-  pill.setAttribute("aria-label", `${n} ${n === 1 ? "option" : "options"} set`);
+function setWindow(n) {
+  const v = Math.max(0, Math.min(60, n));
+  $("window").value = String(v);
+  $("window-n").textContent = String(v);
 }
 
-function resetRefine() {
+function resetFilters() {
   for (const id of ["phrase", "exclude", "event_from", "event_to", "from", "to"]) $(id).value = "";
-  form.querySelector('input[name="kind"][value="any"]').checked = true;
+  setWindow(DEFAULT_WINDOW);
+  $("include_undated").checked = true;
+  $("prefer_primary").checked = true;
+  $("kind").value = "any";
   for (const m of MEDIA) m.checked = false;
-  $("sort").value = "best";
   $("min_trust").value = "0";
-  updateRefineCount(collectParams());
+  $("min-trust-n").textContent = "0";
 }
+
+// ---------- panes on small screens ----------
+
+function openFilters(open) {
+  if (open) shell.dataset.filters = "open";
+  else delete shell.dataset.filters;
+  $("toggle-filters").setAttribute("aria-expanded", String(open));
+}
+
+function openDetail(open) {
+  if (open) shell.dataset.detail = "open";
+  else delete shell.dataset.detail;
+}
+
+// ---------- search ----------
 
 let generation = 0;
 let aborter = null;
-let current = null; // { response, shown, partial, related }
+let current = null; // { response, shown, partial, related, selected, params }
+const checks = new Map(); // key -> link check result
+const checking = new Set();
 
-function draw() {
+function drawList() {
   if (!current) return;
   renderResults(view, current.response, {
     savedKeys: savedKeys(),
+    selected: current.selected,
     shown: current.shown,
     partial: current.partial,
     related: current.related,
+    needsYears: !current.params.event_from && !current.params.event_to,
+    handlers,
+  });
+}
+
+function selectedRecord() {
+  if (!current?.selected) return null;
+  return current.response.results.find((r) => bib.keyFor(r) === current.selected) ?? null;
+}
+
+function drawDetail() {
+  const record = selectedRecord();
+  if (!record) {
+    renderDetailEmpty(detailPane);
+    return;
+  }
+  const key = bib.keyFor(record);
+  const item = items.find((i) => i.key === key);
+  renderDetail(detailPane, record, {
+    saved: Boolean(item),
+    note: item?.note ?? "",
+    check: checks.get(key),
+    checking: checking.has(key),
+    sourceNames: new Map((current.response.sources ?? []).map((s) => [s.id, s.name])),
     handlers,
   });
 }
 
 async function runSearch() {
   const params = collectParams();
-  updateRefineCount(params);
   if (!params.q) {
     $("q").focus();
     return;
@@ -158,23 +208,26 @@ async function runSearch() {
   aborter = new AbortController();
   const { signal } = aborter;
   current = null;
+  openFilters(false);
+  openDetail(false);
+  renderDetailEmpty(detailPane);
 
   const url = new URL(location.href);
   url.searchParams.set("q", params.q);
   history.replaceState(null, "", url);
 
   $("go").disabled = true;
-  renderLoading(view, `Searching for “${params.q}”…`);
-  announce("Searching");
+  renderLoading(view, `searching for “${params.q}”…`);
+  announce("searching");
 
   try {
     const fast = await call("/api/search", { ...params, fast: "true", limit: 100 }, "search", signal);
     if (gen !== generation) return;
     if (fast.returned === 0 && !fast.skipped_slow?.length) return showEmpty(params);
 
-    current = { response: fast, shown: PAGE, partial: fast.skipped_slow?.length > 0, related: [] };
-    draw();
-    announce(`Found ${fast.returned} sources so far`);
+    current = { response: fast, shown: PAGE, partial: fast.skipped_slow?.length > 0, related: [], selected: null, params };
+    drawList();
+    announce(`found ${fast.returned} sources so far`);
     loadRelated(params.q, gen, signal);
 
     if (current.partial) {
@@ -183,18 +236,19 @@ async function runSearch() {
         if (gen !== generation) return;
         if (full.returned === 0) return showEmpty(params);
         current = { ...current, response: full, partial: false };
-        draw();
-        announce(`Done. Found ${full.returned} sources`);
+        drawList();
+        drawDetail();
+        announce(`done. found ${full.returned} sources`);
       } catch (err) {
         if (gen !== generation || err?.name === "AbortError") return;
         current = { ...current, partial: false };
-        draw();
-        toast("The slower archives didn't answer, so this is what we found without them.");
+        drawList();
+        toast("the slower archives didn't answer, so this is what we found without them.");
       }
     }
   } catch (err) {
     if (gen !== generation || err?.name === "AbortError") return;
-    showError(err, params);
+    showError(err);
   } finally {
     if (gen === generation) $("go").disabled = false;
   }
@@ -205,80 +259,89 @@ async function loadRelated(q, gen, signal) {
     const data = await call("/api/suggest", { q }, "suggest", signal);
     if (gen !== generation || !current || !Array.isArray(data.suggestions)) return;
     current.related = data.suggestions.filter((s) => typeof s === "string").slice(0, 8);
-    draw();
+    drawList();
   } catch {
     /* suggestions are a bonus, so say nothing */
   }
 }
 
 function showEmpty(params) {
-  const filtered = REFINE_KEYS.some((k) => params[k]);
-  announce("No results");
+  announce("no results");
   renderNotice(view, {
-    title: `Nothing found for “${params.q}”`,
-    body: "That happens. Here are a few things to try:",
-    tips: ["Use fewer words, or just the main name or event.", "Check the spelling, or try the words people used back then.", filtered ? "Your Refine options might be too narrow." : "Add a second word to be more specific."],
-    actions: filtered
-      ? [{ label: "Clear options and search again", primary: true, run: () => { resetRefine(); runSearch(); } }]
-      : [{ label: "Try a new search", primary: true, run: () => $("q").select() }],
+    title: "no sources found",
+    body: `nothing matched “${params.q}”. try fewer or different words, or the words people used back then.`,
+    actions: hasFilters(params) ? [{ label: "reset filters and search again", primary: true, run: () => { resetFilters(); runSearch(); } }] : [{ label: "try a new search", primary: true, run: () => $("q").select() }],
   });
 }
 
-function showError(err, params) {
-  announce("Something went wrong");
+function showError(err) {
+  announce("something went wrong");
   const code = err instanceof ApiError ? err.code : "error";
-  const message = err instanceof ApiError ? err.message : "Something went wrong. Try again in a moment.";
-  const retry = { label: "Try again", primary: true, run: () => runSearch() };
+  const message = err instanceof ApiError ? err.message : "something went wrong. try again in a moment.";
   if (code === "session") {
-    return renderNotice(view, { title: "Your visit timed out", body: message, actions: [{ label: "Reload the page", primary: true, run: () => location.reload() }] });
+    return renderNotice(view, { symbol: "alert", title: "your visit timed out", body: message, actions: [{ label: "reload the page", primary: true, run: () => location.reload() }] });
   }
-  const titles = { "slow-down": "Easy there", offline: "You're offline", check: "The quick check didn't go through", engine: "The databases aren't answering" };
-  renderNotice(view, { title: titles[code] ?? "That didn't work", body: message, actions: [retry] });
-  void params;
+  const titles = { "slow-down": "easy there", offline: "you're offline", check: "the quick check didn't go through", engine: "the databases aren't answering" };
+  renderNotice(view, { symbol: "alert", title: titles[code] ?? "couldn't search right now", body: message, actions: [{ label: "try again", primary: true, run: () => runSearch() }] });
 }
 
-// ---------- actions on a result ----------
+// ---------- actions ----------
 
 const handlers = {
+  toast,
   onTry(term) {
     $("q").value = term;
     runSearch();
-    window.scrollTo({ top: 0 });
   },
   onMore() {
     if (!current) return;
     current.shown += PAGE;
-    draw();
+    drawList();
+  },
+  onSelect(record) {
+    if (!current) return;
+    current.selected = bib.keyFor(record);
+    markSelected(view, current.selected);
+    drawDetail();
+    detailPane.parentElement.scrollTop = 0;
+    openDetail(true);
+  },
+  onBack() {
+    openDetail(false);
+    view.querySelector('.row-open[aria-current="true"]')?.focus();
   },
   onSave(record) {
     const key = bib.keyFor(record);
     if (bib.has(items, key)) {
       items = bib.remove(items, key);
-      toast("Removed from your bibliography.");
+      toast("removed from your bibliography.");
     } else {
       const before = items.length;
       items = bib.add(items, record);
-      toast(items.length === before ? "Your bibliography is full. Remove a few sources first." : "Saved. Find it under My bibliography.");
+      toast(items.length === before ? "your bibliography is full. remove a few sources first." : "saved. find it under bibliography.");
     }
     persist();
     updateCount();
     refreshSaved(view, savedKeys());
+    if (current?.selected === key) drawDetail();
   },
-  onCite(record) {
-    openCite($("cite-dialog"), record, {
-      getStyle: () => style,
-      setStyle,
-      isSaved: (key) => bib.has(items, key),
-      onSave: (r) => handlers.onSave(r),
-      toast,
-    });
+  onNote(record, note) {
+    items = bib.update(items, bib.keyFor(record), { note });
+    persist();
   },
   async onCheck(record) {
+    const key = bib.keyFor(record);
+    checking.add(key);
+    drawDetail();
+    let result;
     try {
-      return await call("/api/verify", { url: record.url }, "verify");
+      result = await call("/api/verify", { url: record.url }, "verify");
     } catch (err) {
-      return { ok: false, error: err instanceof ApiError ? err.message : "We couldn't check this link right now." };
+      result = { ok: false, error: err instanceof ApiError ? err.message : "couldn't check this link right now. try again in a minute." };
     }
+    checking.delete(key);
+    checks.set(key, result);
+    if (current?.selected === key) drawDetail();
   },
 };
 
@@ -305,6 +368,7 @@ function openBib() {
       persist();
       updateCount();
       refreshSaved(view, savedKeys());
+      if (current?.selected === key) drawDetail();
     },
     onImport(incoming) {
       const before = items.length;
@@ -324,17 +388,27 @@ form.addEventListener("submit", (e) => {
   e.preventDefault();
   runSearch();
 });
-$("reset-refine").addEventListener("click", resetRefine);
+$("reset-refine").addEventListener("click", resetFilters);
 $("open-bib").addEventListener("click", openBib);
-form.addEventListener("change", () => updateRefineCount(collectParams()));
+$("toggle-filters").addEventListener("click", () => openFilters(shell.dataset.filters !== "open"));
+$("scrim").addEventListener("click", () => openFilters(false));
+$("window-down").addEventListener("click", () => setWindow(Number($("window").value) - 5));
+$("window-up").addEventListener("click", () => setWindow(Number($("window").value) + 5));
+$("min_trust").addEventListener("input", (e) => ($("min-trust-n").textContent = e.currentTarget.value));
+$("sort").addEventListener("change", () => {
+  if (current) runSearch();
+});
 
-for (const d of [$("cite-dialog"), $("bib-dialog")]) {
-  d.addEventListener("click", (e) => {
-    if (e.target === d) d.close();
-  });
-}
+$("bib-dialog").addEventListener("click", (e) => {
+  if (e.target === $("bib-dialog")) $("bib-dialog").close();
+});
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("bib-dialog").open) {
+    if (shell.dataset.filters === "open") openFilters(false);
+    else if (shell.dataset.detail === "open") handlers.onBack();
+    return;
+  }
   if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
   const t = e.target;
   if (t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
@@ -347,6 +421,7 @@ window.addEventListener("pagehide", () => persist(true));
 
 updateCount();
 renderStart(view, { examples: EXAMPLES, onTry: handlers.onTry });
+renderDetailEmpty(detailPane);
 
 const initial = new URLSearchParams(location.search).get("q");
 if (initial) {

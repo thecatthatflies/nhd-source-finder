@@ -10,64 +10,16 @@ function header(id, title, dialog) {
     "div",
     { class: "dlg-head" },
     el("h2", { id, text: title }),
-    el("button", { class: "icon-btn", type: "button", "aria-label": "Close", onclick: () => dialog.close() }, icon("close")),
+    el("button", { class: "icon-btn", type: "button", "aria-label": "close", onclick: () => dialog.close() }, icon("close")),
   );
 }
 
 function styleTabs(current, onPick) {
   return el(
     "div",
-    { class: "tabs", role: "group", "aria-label": "Citation style" },
+    { class: "tabs", role: "group", "aria-label": "citation style" },
     bib.STYLES.map((s) => el("button", { type: "button", "aria-pressed": String(s === current), onclick: () => onPick(s) }, bib.STYLE_NAMES[s])),
   );
-}
-
-/** Show the MLA and Chicago citation for one result. */
-export function openCite(dialog, record, ctx) {
-  const key = bib.keyFor(record);
-  const draw = () => {
-    const style = ctx.getStyle();
-    const text = record.cite?.[style] || "";
-    const saved = ctx.isSaved(key);
-    dialog.replaceChildren(
-      header("cite-title", "Cite this source", dialog),
-      el(
-        "div",
-        { class: "dlg-body" },
-        styleTabs(style, (s) => {
-          ctx.setStyle(s);
-          draw();
-        }),
-        text
-          ? el("p", { class: "citation" }, richText(text, italicRuns))
-          : el("p", { class: "bib-note", text: "We couldn't build a citation for this one. Open the source and add the details yourself." }),
-        el("p", { class: "bib-note", text: "Check this against the source before you hand it in. Sites and databases don't always list the author or date clearly." }),
-      ),
-      el(
-        "div",
-        { class: "dlg-foot" },
-        el(
-          "button",
-          {
-            class: "btn primary",
-            type: "button",
-            disabled: !text,
-            onclick: async () => ctx.toast((await copyRich({ html: `<p>${citationHtml(text)}</p>`, text: plainText(text) })) ? "Copied. Paste it into your doc." : "Couldn't copy. Select the text and copy it by hand."),
-          },
-          icon("copy"),
-          "Copy citation",
-        ),
-        el(
-          "button",
-          { class: "btn quiet", type: "button", "aria-pressed": String(saved), onclick: () => { ctx.onSave(record); draw(); } },
-          icon("bookmark"),
-          saved ? "Saved to bibliography" : "Save to bibliography",
-        ),
-      ),
-    );
-  };
-  draw();
-  dialog.showModal();
 }
 
 /**
@@ -83,7 +35,7 @@ export function openBibliography(dialog, ctx) {
     const body = el("div", { class: "dlg-body" });
     if (!items.length) {
       body.append(
-        el("p", { class: "lede", text: "Nothing saved yet. Press Save on any result and it'll show up here, sorted into primary and secondary sources." }),
+        el("p", { class: "lede", text: "nothing saved yet. tap the star on any result and it'll show up here, sorted into primary and secondary." }),
         el("div", { class: "bib-tools" }, importButton(ctx, draw)),
       );
     } else {
@@ -94,9 +46,9 @@ export function openBibliography(dialog, ctx) {
         }),
       );
       if (!ctx.persistOk()) {
-        body.append(el("p", { class: "bib-note warn", text: "Your browser isn't letting us remember this list. Download a backup before you leave." }));
+        body.append(el("p", { class: "bib-note warn", text: "your browser isn't letting us remember this list. download a backup before you leave." }));
       } else {
-        body.append(el("p", { class: "bib-note", text: "Saved on this device only. If your school clears the browser when you sign out, download a backup first." }));
+        body.append(el("p", { class: "bib-note", text: "saved on this device only. if your school clears the browser when you sign out, download a backup first." }));
       }
       for (const name of ["primary", "secondary"]) {
         if (!g[name].length) continue;
@@ -104,7 +56,7 @@ export function openBibliography(dialog, ctx) {
           el(
             "section",
             { class: "bib-group" },
-            el("h3", { text: `${bib.GROUP_NAMES[name]} (${g[name].length})` }),
+            el("h3", { text: `${bib.GROUP_NAMES[name].toLowerCase()} (${g[name].length})` }),
             g[name].map((item) => bibItem(item, style, ctx, draw)),
           ),
         );
@@ -120,19 +72,19 @@ export function openBibliography(dialog, ctx) {
             {
               class: "btn primary",
               type: "button",
-              onclick: async () => ctx.toast((await copyRich({ html: bib.toHtml(items, style), text: bib.toText(items, style) })) ? "Copied. Paste it into Google Docs or Word." : "Couldn't copy. Try the download instead."),
+              onclick: async () => ctx.toast((await copyRich({ html: bib.toHtml(items, style), text: bib.toText(items, style) })) ? "copied. paste it into google docs or word." : "couldn't copy. try the download instead."),
             },
             icon("copy"),
-            "Copy all",
+            "copy all",
           ),
-          el("button", { class: "btn quiet", type: "button", onclick: () => download("annotated-bibliography.txt", bib.toText(items, style)) }, icon("download"), "Download .txt"),
-          el("button", { class: "btn quiet", type: "button", onclick: ctx.print }, icon("print"), "Print"),
-          el("button", { class: "btn quiet", type: "button", onclick: () => download("source-finder-backup.json", bib.toJson(items), "application/json") }, icon("download"), "Backup"),
+          el("button", { class: "btn quiet", type: "button", onclick: () => download("annotated-bibliography.txt", bib.toText(items, style)) }, icon("download"), "download .txt"),
+          el("button", { class: "btn quiet", type: "button", onclick: ctx.print }, icon("print"), "print"),
+          el("button", { class: "btn quiet", type: "button", onclick: () => download("source-finder-backup.json", bib.toJson(items), "application/json") }, icon("download"), "backup"),
           importButton(ctx, draw),
         )
       : null;
 
-    dialog.replaceChildren(header("bib-title", `My bibliography (${plural(items.length, "source", "sources")})`, dialog), body, foot);
+    dialog.replaceChildren(header("bib-title", `bibliography (${plural(items.length, "source", "sources")})`, dialog), body, foot);
   };
   draw();
   if (!dialog.open) dialog.showModal();
@@ -150,7 +102,7 @@ function importButton(ctx, redraw) {
         if (text == null) return;
         try {
           const added = ctx.onImport(bib.parseBackup(text));
-          ctx.toast(added ? `Added ${plural(added, "source", "sources")} from your backup.` : "Everything in that backup is already here.");
+          ctx.toast(added ? `added ${plural(added, "source", "sources")} from your backup.` : "everything in that backup is already here.");
           redraw();
         } catch (err) {
           ctx.toast(err.message);
@@ -158,7 +110,7 @@ function importButton(ctx, redraw) {
       },
     },
     icon("upload"),
-    "Restore backup",
+    "restore backup",
   );
 }
 
@@ -172,12 +124,12 @@ function bibItem(item, style, ctx, redraw) {
     el(
       "label",
       { for: noteId },
-      "Your annotation",
+      "your annotation",
       el("textarea", {
         id: noteId,
         rows: "3",
         maxlength: String(bib.MAX_NOTE),
-        placeholder: "What is it, and how did you use it? Two or three sentences is plenty.",
+        placeholder: "what is it, and how did you use it? two or three sentences is plenty.",
         oninput: (e) => ctx.onNote(item.key, e.currentTarget.value),
       }, item.note),
     ),
@@ -187,7 +139,7 @@ function bibItem(item, style, ctx, redraw) {
       el(
         "label",
         {},
-        "Counts as",
+        "counts as",
         el(
           "select",
           {
@@ -196,10 +148,10 @@ function bibItem(item, style, ctx, redraw) {
               redraw();
             },
           },
-          ["primary", "secondary"].map((g) => el("option", { value: g, selected: item.group === g }, g === "primary" ? "A primary source" : "A secondary source")),
+          ["primary", "secondary"].map((g) => el("option", { value: g, selected: item.group === g }, g === "primary" ? "a primary source" : "a secondary source")),
         ),
       ),
-      el("span", { class: "bib-note", text: `We rated it: ${kindLabel(item.record.kind)}` }),
+      el("span", { class: "bib-note", text: `we rated it: ${kindLabel(item.record.kind)}` }),
       el(
         "button",
         {
@@ -211,7 +163,7 @@ function bibItem(item, style, ctx, redraw) {
           },
         },
         icon("trash"),
-        "Remove",
+        "remove",
       ),
     ),
   );
