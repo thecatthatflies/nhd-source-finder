@@ -17,6 +17,19 @@ pub struct Net {
 struct HostState {
     next_ok: Instant,
     cooldown_until: Option<Instant>,
+    /// Rate limits hit in a row. Drives the exponential backoff, resets on a success.
+    strikes: u32,
+}
+
+/// How long to stay away after a rate limit. A `retry-after` from the site wins,
+/// otherwise 10s, 20s, 40s... doubling per strike up to 15 minutes, plus a little
+/// jitter so several hosts don't all come back at the same moment.
+pub fn backoff_secs(retry_after: Option<u64>, strikes: u32, jitter: u64) -> u64 {
+    let base = match retry_after {
+        Some(s) => s,
+        None => 10u64.saturating_mul(1u64 << strikes.saturating_sub(1).min(7)),
+    };
+    base.clamp(5, 900) + jitter % 5
 }
 
 fn now_secs() -> i64 {
@@ -80,7 +93,7 @@ impl Net {
         let wait = {
             let mut h = self.hosts.lock().unwrap();
             let now = Instant::now();
-            let st = h.entry(host.clone()).or_insert(HostState { next_ok: now, cooldown_until: None });
+            let st = h.entry(host.clone()).or_insert(HostState { next_ok: now, cooldown_until: None, strikes: 0 });
             if let Some(c) = st.cooldown_until {
                 if c > now {
                     return Err(format!("cooling down after a rate limit ({}s left)", (c - now).as_secs()));
@@ -98,10 +111,24 @@ impl Net {
         Ok(host)
     }
 
-    fn cool_down(&self, host: &str, secs: u64) {
+    /// Record a rate limit and return how many seconds we are backing off.
+    fn cool_down(&self, host: &str, retry_after: Option<u64>) -> u64 {
+        let jitter = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.subsec_nanos() as u64).unwrap_or(0);
+        let mut secs = 0;
         if let Ok(mut h) = self.hosts.lock() {
             if let Some(st) = h.get_mut(host) {
+                st.strikes = st.strikes.saturating_add(1);
+                secs = backoff_secs(retry_after, st.strikes, jitter);
                 st.cooldown_until = Some(Instant::now() + Duration::from_secs(secs));
+            }
+        }
+        secs
+    }
+
+    fn calm(&self, host: &str) {
+        if let Ok(mut h) = self.hosts.lock() {
+            if let Some(st) = h.get_mut(host) {
+                st.strikes = 0;
             }
         }
     }
@@ -143,15 +170,14 @@ impl Net {
                 .headers()
                 .get("retry-after")
                 .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.parse::<u64>().ok())
-                .unwrap_or(120)
-                .clamp(30, 900);
-            self.cool_down(&host, retry);
+                .and_then(|v| v.parse::<u64>().ok());
+            let retry = self.cool_down(&host, retry);
             return Err(format!("rate limited by the site (HTTP {status}), backing off {retry}s"));
         }
         if !(200..300).contains(&status) {
             return Err(format!("HTTP {status}"));
         }
+        self.calm(&host);
         let body = resp.text().await.map_err(short_err)?;
         self.cache_put(url, &body);
         Ok(body)
@@ -177,5 +203,25 @@ pub fn short_err(e: reqwest::Error) -> String {
     } else {
         let s = e.to_string();
         s.chars().take(160).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::backoff_secs;
+
+    #[test]
+    fn backoff_doubles_each_strike_and_is_capped() {
+        assert_eq!(backoff_secs(None, 1, 0), 10);
+        assert_eq!(backoff_secs(None, 2, 0), 20);
+        assert_eq!(backoff_secs(None, 3, 0), 40);
+        assert_eq!(backoff_secs(None, 30, 0), 900);
+    }
+
+    #[test]
+    fn the_sites_own_retry_after_wins_over_the_schedule() {
+        assert_eq!(backoff_secs(Some(60), 5, 0), 60);
+        assert_eq!(backoff_secs(Some(1), 1, 0), 5);
+        assert_eq!(backoff_secs(Some(99999), 1, 0), 900);
     }
 }
