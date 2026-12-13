@@ -6,7 +6,10 @@ mod net;
 mod rank;
 
 use axum::{
-    extract::{Query, State},
+    extract::{Query, Request, State},
+    http::StatusCode,
+    middleware::{self, Next},
+    response::{IntoResponse, Response},
     routing::get,
     Json, Router,
 };
@@ -17,7 +20,9 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tower_http::cors::CorsLayer;
+
+/// Longest link `/verify` will look at.
+const MAX_URL_LEN: usize = 2048;
 
 struct App {
     net: net::Net,
@@ -28,20 +33,61 @@ struct App {
 async fn main() {
     let port: u16 = connectors::env("PORT").and_then(|p| p.parse().ok()).unwrap_or(8787);
     let cache = connectors::env("CACHE_PATH").unwrap_or_else(|| "nhd-cache.sqlite".into());
+    // Loopback unless told otherwise, so a fresh install is never open to the network by accident.
+    let bind = connectors::env("BIND").unwrap_or_else(|| "127.0.0.1".into());
     let app = Arc::new(App { net: net::Net::new(&cache), started: Instant::now() });
-    let router = Router::new()
+    let mut router = Router::new()
         .route("/", get(index))
         .route("/health", get(health))
         .route("/sources", get(sources))
         .route("/search", get(search))
         .route("/verify", get(verify))
         .route("/suggest", get(suggest))
-        .layer(CorsLayer::permissive())
         .with_state(app);
-    let addr = format!("0.0.0.0:{port}");
+    match connectors::env("ORIGIN_SECRET") {
+        Some(secret) => {
+            println!("ORIGIN_SECRET is set: requests need a matching x-origin-secret header");
+            router = router.layer(middleware::from_fn_with_state(Arc::new(secret), require_secret));
+        }
+        None => println!("ORIGIN_SECRET is not set: anyone who can reach this port can use the engine"),
+    }
+    let addr = format!("{bind}:{port}");
     let listener = tokio::net::TcpListener::bind(&addr).await.expect("bind");
     println!("nhd-engine listening on http://{addr}");
     axum::serve(listener, router).await.unwrap();
+}
+
+/// Only let through requests that carry the shared secret. Used when the engine sits
+/// behind the website's proxy, so nobody can skip the proxy's checks by calling it directly.
+async fn require_secret(State(secret): State<Arc<String>>, req: Request, next: Next) -> Response {
+    let ok = req
+        .headers()
+        .get("x-origin-secret")
+        .and_then(|v| v.to_str().ok())
+        .map(|v| constant_time_eq(v.as_bytes(), secret.as_bytes()))
+        .unwrap_or(false);
+    if ok {
+        next.run(req).await
+    } else {
+        (StatusCode::NOT_FOUND, "not found").into_response()
+    }
+}
+
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::constant_time_eq;
+
+    #[test]
+    fn secret_comparison() {
+        assert!(constant_time_eq(b"abc123", b"abc123"));
+        assert!(!constant_time_eq(b"abc123", b"abc124"));
+        assert!(!constant_time_eq(b"abc", b"abc123"));
+        assert!(!constant_time_eq(b"", b"x"));
+    }
 }
 
 async fn index() -> &'static str {
@@ -298,8 +344,11 @@ struct VerifyParams {
 /// Check that a source link is alive, where it really goes, and whether the Wayback Machine has it.
 async fn verify(State(app): State<Arc<App>>, Query(v): Query<VerifyParams>) -> Json<Value> {
     let url = v.url.trim().to_string();
+    if url.len() > MAX_URL_LEN {
+        return Json(json!({ "ok": false, "error": "That link is too long to check." }));
+    }
     if !(url.starts_with("http://") || url.starts_with("https://")) {
-        return Json(json!({ "ok": false, "error": "not an http(s) url" }));
+        return Json(json!({ "ok": false, "error": "Only web links starting with http or https can be checked." }));
     }
     let mut out = json!({ "url": url });
     match app.net.throttle(&url, 1000).await {
@@ -307,19 +356,23 @@ async fn verify(State(app): State<Arc<App>>, Query(v): Query<VerifyParams>) -> J
             out["live"] = json!(null);
             out["error"] = json!(e);
         }
-        Ok(_) => match app.net.client.get(&url).send().await {
-            Ok(resp) => {
-                let status = resp.status().as_u16();
-                out["status"] = json!(status);
-                out["live"] = json!((200..400).contains(&status));
-                out["final_url"] = json!(resp.url().to_string());
-                out["redirected"] = json!(resp.url().as_str().trim_end_matches('/') != url.trim_end_matches('/'));
-                out["content_type"] = json!(resp.headers().get("content-type").and_then(|h| h.to_str().ok()));
-                out["https"] = json!(resp.url().scheme() == "https");
+        Ok(_) => match guard::probe(&url, net::USER_AGENT).await {
+            Ok(p) => {
+                out["status"] = json!(p.status);
+                out["live"] = json!((200..400).contains(&p.status));
+                out["final_url"] = json!(p.final_url);
+                out["redirected"] = json!(p.final_url.trim_end_matches('/') != url.trim_end_matches('/'));
+                out["content_type"] = json!(p.content_type);
+                out["https"] = json!(p.final_url.starts_with("https://"));
             }
             Err(e) => {
                 out["live"] = json!(false);
-                out["error"] = json!(net::short_err(e));
+                out["error"] = json!(e.message);
+                if e.refused {
+                    // We chose not to look at this link, so don't pass it on to anyone else either.
+                    out["ok"] = json!(true);
+                    return Json(out);
+                }
             }
         },
     }

@@ -74,23 +74,40 @@ pub struct Probe {
     pub content_type: Option<String>,
 }
 
+/// Why a link could not be checked. `refused` means we chose not to look (it was unsafe or
+/// malformed), as opposed to the website simply not answering.
+#[derive(Debug)]
+pub struct ProbeError {
+    pub message: String,
+    pub refused: bool,
+}
+
+impl ProbeError {
+    fn refused(message: impl Into<String>) -> Self {
+        ProbeError { message: message.into(), refused: true }
+    }
+    fn failed(message: impl Into<String>) -> Self {
+        ProbeError { message: message.into(), refused: false }
+    }
+}
+
 /// Look at a link the way a browser would, but only if it is safe to do so.
-/// Errors are written for the person using the site, not for a developer.
-pub async fn probe(raw: &str, user_agent: &str) -> Result<Probe, String> {
-    let mut url = reqwest::Url::parse(raw.trim()).map_err(|_| "That doesn't look like a web address.".to_string())?;
+/// Messages are written for the person using the site, not for a developer.
+pub async fn probe(raw: &str, user_agent: &str) -> Result<Probe, ProbeError> {
+    let mut url = reqwest::Url::parse(raw.trim()).map_err(|_| ProbeError::refused("That doesn't look like a web address."))?;
     for _ in 0..=MAX_REDIRECTS {
         check_shape(&url)?;
-        let host = url.host_str().ok_or("That link has no website in it.")?.to_string();
+        let host = url.host_str().ok_or_else(|| ProbeError::refused("That link has no website in it."))?.to_string();
         let port = url.port_or_known_default().unwrap_or(443);
         let addrs: Vec<SocketAddr> = tokio::net::lookup_host((host.as_str(), port))
             .await
-            .map_err(|_| "We couldn't find that website.".to_string())?
+            .map_err(|_| ProbeError::failed("We couldn't find that website."))?
             .collect();
         if addrs.is_empty() {
-            return Err("We couldn't find that website.".into());
+            return Err(ProbeError::failed("We couldn't find that website."));
         }
         if addrs.iter().any(|a| !is_public_ip(a.ip())) {
-            return Err("That link points somewhere private, so we skipped it.".into());
+            return Err(ProbeError::refused("That link points somewhere private, so we skipped it."));
         }
         // Pin the connection to an address we just checked.
         let client = reqwest::Client::builder()
@@ -100,17 +117,17 @@ pub async fn probe(raw: &str, user_agent: &str) -> Result<Probe, String> {
             .connect_timeout(Duration::from_secs(5))
             .resolve(&host, addrs[0])
             .build()
-            .map_err(|_| "Something went wrong while checking that link.".to_string())?;
+            .map_err(|_| ProbeError::failed("Something went wrong while checking that link."))?;
         let resp = client.get(url.clone()).send().await.map_err(|e| {
             if e.is_timeout() {
-                "That website took too long to answer.".to_string()
+                ProbeError::failed("That website took too long to answer.")
             } else {
-                "We couldn't reach that website.".to_string()
+                ProbeError::failed("We couldn't reach that website.")
             }
         })?;
         if resp.status().is_redirection() {
             if let Some(next) = resp.headers().get(reqwest::header::LOCATION).and_then(|v| v.to_str().ok()) {
-                url = url.join(next).map_err(|_| "That link sends you somewhere we can't follow.".to_string())?;
+                url = url.join(next).map_err(|_| ProbeError::failed("That link sends you somewhere we can't follow."))?;
                 continue;
             }
         }
@@ -120,19 +137,19 @@ pub async fn probe(raw: &str, user_agent: &str) -> Result<Probe, String> {
             content_type: resp.headers().get(reqwest::header::CONTENT_TYPE).and_then(|h| h.to_str().ok()).map(String::from),
         });
     }
-    Err("That link bounces around too many times.".into())
+    Err(ProbeError::failed("That link bounces around too many times."))
 }
 
-fn check_shape(url: &reqwest::Url) -> Result<(), String> {
+fn check_shape(url: &reqwest::Url) -> Result<(), ProbeError> {
     if !matches!(url.scheme(), "http" | "https") {
-        return Err("Only web links starting with http or https can be checked.".into());
+        return Err(ProbeError::refused("Only web links starting with http or https can be checked."));
     }
     if !url.username().is_empty() || url.password().is_some() {
-        return Err("Links with a username or password in them can't be checked.".into());
+        return Err(ProbeError::refused("Links with a username or password in them can't be checked."));
     }
     match url.port() {
         None | Some(80) | Some(443) => Ok(()),
-        Some(_) => Err("Links on unusual ports can't be checked.".into()),
+        Some(_) => Err(ProbeError::refused("Links on unusual ports can't be checked.")),
     }
 }
 
