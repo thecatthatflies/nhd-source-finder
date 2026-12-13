@@ -6,20 +6,19 @@
   <meta name="color-scheme" content="light dark">
   <meta name="robots" content="noindex">
   <meta name="turnstile-sitekey" content="__TURNSTILE_SITE_KEY__">
-  <meta name="description" content="Search the Library of Congress, old newspapers, the Internet Archive and more at once. See which results are primary sources and how much to trust them.">
-  <title>Source Finder</title>
+  <meta name="description" content="search the library of congress, old newspapers, the internet archive and more at once. see which results are primary sources and how much to trust them.">
+  <title>source finder</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to results</a>
+  <a class="skip" href="#list">skip to results</a>
 
   <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
-      <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1Z"/></symbol>
-      <symbol id="i-cite" viewBox="0 0 24 24"><path d="M7 3.5h7.5L19 8v12.5H7z"/><path d="M14.5 3.5V8H19M10 12.5h6M10 16h6"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7L12 4Z"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.5 2.5 4.5-5"/></symbol>
       <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5 11 13"/><path d="M18 14.5V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4.5"/></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
@@ -27,135 +26,156 @@
       <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 19.5h14"/></symbol>
       <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="1.5"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5h5v2M7 7l.8 12a1 1 0 0 0 1 .9h6.4a1 1 0 0 0 1-.9L17 7M10.5 11v5M13.5 11v5"/></symbol>
-      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+      <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9.5 5v14"/></symbol>
       <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3.5 19h17L12 4Z"/><path d="M12 10v4M12 16.8v.2"/></symbol>
       <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v13.5H6.5A1.5 1.5 0 0 0 5 19V5.5Z"/><path d="M5 19a1.5 1.5 0 0 0 1.5 1.5H19v-3"/></symbol>
+      <symbol id="i-books" viewBox="0 0 24 24"><path d="M5 4.5h3.5v15H5zM8.5 4.5H12v15H8.5zM14.2 5.6l3.4-.9 3.4 13.6-3.4.9z"/></symbol>
       <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4.5h10V9M7 17H5.5A1.5 1.5 0 0 1 4 15.5v-5A1.5 1.5 0 0 1 5.5 9h13a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17"/><rect x="7" y="14" width="10" height="6" rx="1"/></symbol>
       <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+      <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17.5h6M10 20.5h4M12 3.5a5.5 5.5 0 0 0-3.2 10c.5.4.7.9.7 1.5v.5h5v-.5c0-.6.2-1.1.7-1.5A5.5 5.5 0 0 0 12 3.5Z"/></symbol>
+      <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3.5h7.5L19 8v12.5H7z"/><path d="M14.5 3.5V8H19M10 12.5h6M10 16h6"/></symbol>
+      <symbol id="i-news" viewBox="0 0 24 24"><path d="M5 5h11v13a1 1 0 0 0 1 1H7a2 2 0 0 1-2-2V5ZM16 9h3v8a2 2 0 0 1-2 2M8 9h5M8 12h5M8 15h5"/></symbol>
+      <symbol id="i-photo" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m4 17 5-4 4 3 3-2 4 3"/></symbol>
+      <symbol id="i-audio" viewBox="0 0 24 24"><path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/></symbol>
+      <symbol id="i-video" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="12" height="11" rx="2"/><path d="m15.5 11 5-3v8l-5-3"/></symbol>
+      <symbol id="i-map" viewBox="0 0 24 24"><path d="m4 6.5 5-2 6 2 5-2v13l-5 2-6-2-5 2zM9 4.5v13M15 6.5v13"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/></symbol>
+      <symbol id="i-archive" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="4" rx="1"/><path d="M5.5 9v9.5a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9M10 13h4"/></symbol>
     </defs>
   </svg>
 
-  <header class="top">
-    <div class="top-inner">
-      <a class="wordmark" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Source Finder</a>
-      <button id="open-bib" class="btn quiet" type="button">
-        <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>
-        <span>My bibliography</span>
-        <span id="bib-count" class="count" aria-label="sources saved">0</span>
+  <form id="search" class="shell" role="search" autocomplete="off" novalidate>
+    <header class="toolbar">
+      <button id="toggle-filters" class="icon-btn" type="button" aria-controls="filters" aria-expanded="false" aria-label="filters">
+        <svg class="icon" aria-hidden="true"><use href="#i-sidebar"/></svg>
       </button>
-    </div>
-  </header>
+      <a class="wordmark" href="/"><img src="/favicon.svg" alt="" width="26" height="26"><span>source finder</span></a>
 
-  <main id="main" class="wrap">
-    <section class="intro" aria-labelledby="title">
-      <h1 id="title">What are you researching?</h1>
+      <div class="searchfield">
+        <svg class="icon lead" aria-hidden="true"><use href="#i-search"/></svg>
+        <label class="sr-only" for="q">search any topic</label>
+        <input id="q" name="q" type="search" placeholder="search any topic" enterkeyhint="search" maxlength="300">
+        <button id="go" class="btn primary" type="submit">search</button>
+      </div>
 
-      <form id="search" class="search" role="search" autocomplete="off">
-        <label class="sr-only" for="q">Your topic</label>
-        <div class="searchbar">
-          <svg class="icon lead" aria-hidden="true"><use href="#i-search"/></svg>
-          <input id="q" name="q" type="search" placeholder="A person, event or idea" enterkeyhint="search" maxlength="300" required>
-          <button id="go" class="btn primary" type="submit">Search</button>
+      <label class="sort">
+        <span class="sr-only">sort results</span>
+        <select id="sort">
+          <option value="best">best match</option>
+          <option value="relevance">relevance</option>
+          <option value="trust">most trusted</option>
+          <option value="cited">most cited</option>
+          <option value="oldest">oldest first</option>
+          <option value="newest">newest first</option>
+        </select>
+      </label>
+
+      <button id="open-bib" class="btn" type="button">
+        <svg class="icon" aria-hidden="true"><use href="#i-books"/></svg>
+        <span class="label">bibliography</span>
+        <span id="bib-count" class="count" hidden aria-label="0 sources saved">0</span>
+      </button>
+    </header>
+
+    <div class="panes">
+      <aside id="filters" class="sidebar" aria-label="filters">
+        <section>
+          <h2>when did your event happen?</h2>
+          <div class="pair">
+            <label class="sr-only" for="event_from">from year</label>
+            <input id="event_from" inputmode="numeric" maxlength="4" placeholder="from">
+            <span>to</span>
+            <label class="sr-only" for="event_to">to year</label>
+            <input id="event_to" inputmode="numeric" maxlength="4" placeholder="to">
+          </div>
+          <div class="stepper">
+            <span id="window-label">within <b id="window-n">10</b> years counts as primary</span>
+            <span class="step">
+              <button type="button" id="window-down" aria-label="fewer years" aria-describedby="window-label">−</button>
+              <button type="button" id="window-up" aria-label="more years" aria-describedby="window-label">+</button>
+            </span>
+          </div>
+          <input id="window" type="hidden" value="10">
+          <p class="hint">this is how we tell sources made at the time from ones written later.</p>
+        </section>
+
+        <section>
+          <h2>refine words</h2>
+          <label class="sr-only" for="phrase">exact phrase</label>
+          <input id="phrase" maxlength="120" placeholder="exact phrase">
+          <label class="sr-only" for="exclude">leave out these words</label>
+          <input id="exclude" maxlength="120" placeholder="leave out these words">
+        </section>
+
+        <section>
+          <h2>source type</h2>
+          <label class="sr-only" for="kind">show</label>
+          <select id="kind">
+            <option value="any">everything</option>
+            <option value="primary">primary sources</option>
+            <option value="strict_primary">definitely primary</option>
+            <option value="secondary">secondary sources</option>
+            <option value="tertiary">reference only</option>
+          </select>
+          <label class="check"><input id="prefer_primary" type="checkbox" checked> rank primary sources higher</label>
+        </section>
+
+        <section>
+          <h2>media</h2>
+          <div class="checks">
+            <label class="check"><input type="checkbox" name="media" value="newspaper"> newspapers</label>
+            <label class="check"><input type="checkbox" name="media" value="manuscript"> documents</label>
+            <label class="check"><input type="checkbox" name="media" value="image"> images</label>
+            <label class="check"><input type="checkbox" name="media" value="audio"> audio</label>
+            <label class="check"><input type="checkbox" name="media" value="video"> video</label>
+            <label class="check"><input type="checkbox" name="media" value="map"> maps</label>
+            <label class="check"><input type="checkbox" name="media" value="book"> books</label>
+            <label class="check"><input type="checkbox" name="media" value="article"> articles</label>
+            <label class="check"><input type="checkbox" name="media" value="web"> web</label>
+            <label class="check"><input type="checkbox" name="media" value="reference"> reference</label>
+          </div>
+        </section>
+
+        <section>
+          <h2>source dates</h2>
+          <div class="pair">
+            <label class="sr-only" for="from">made from</label>
+            <input id="from" inputmode="numeric" maxlength="4" placeholder="from">
+            <span>to</span>
+            <label class="sr-only" for="to">made until</label>
+            <input id="to" inputmode="numeric" maxlength="4" placeholder="to">
+          </div>
+          <label class="check"><input id="include_undated" type="checkbox" checked> include undated sources</label>
+        </section>
+
+        <section>
+          <h2>quality</h2>
+          <label for="min_trust" class="range-label">minimum trust: <b id="min-trust-n">0</b></label>
+          <input id="min_trust" type="range" min="0" max="90" step="5" value="0">
+        </section>
+
+        <div class="side-actions">
+          <button id="reset-refine" class="btn" type="button">reset filters</button>
+          <button class="btn primary wide" type="submit">search</button>
         </div>
 
-        <details id="refine" class="refine">
-          <summary>
-            <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
-            <span>Refine</span>
-            <span id="refine-count" class="count" hidden></span>
-            <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
-          </summary>
+        <p class="fine">an unofficial tool made by a student, not affiliated with or endorsed by national history day. always open a source and read it yourself before you use it. <a href="https://github.com/thecatthatflies/nhd-source-finder" target="_blank" rel="noopener noreferrer">open source on github</a>.</p>
+      </aside>
 
-          <div class="refine-body">
-            <fieldset>
-              <legend>When did your topic happen?</legend>
-              <p class="hint">This is how we tell primary sources (made back then) from secondary ones (written later).</p>
-              <div class="pair">
-                <label>From <input id="event_from" inputmode="numeric" maxlength="4" placeholder="1962" autocomplete="off"></label>
-                <label>To <input id="event_to" inputmode="numeric" maxlength="4" placeholder="1962" autocomplete="off"></label>
-              </div>
-            </fieldset>
+      <section class="list-pane" aria-label="results">
+        <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+        <div id="list"><div id="view"></div></div>
+      </section>
 
-            <fieldset>
-              <legend>What kind of source?</legend>
-              <div class="seg">
-                <label><input type="radio" name="kind" value="any" checked><span>Any</span></label>
-                <label><input type="radio" name="kind" value="primary"><span>Primary</span></label>
-                <label><input type="radio" name="kind" value="secondary"><span>Secondary</span></label>
-              </div>
-            </fieldset>
+      <section id="detail" class="detail-pane" aria-label="source details">
+        <div id="detail-body"></div>
+      </section>
+    </div>
+    <button id="scrim" class="scrim" type="button" tabindex="-1" aria-label="close"></button>
+  </form>
 
-            <fieldset>
-              <legend>What format?</legend>
-              <p class="hint">Leave all unticked to see everything.</p>
-              <div class="checks">
-                <label><input type="checkbox" name="media" value="newspaper"> Newspapers</label>
-                <label><input type="checkbox" name="media" value="image"> Photos and images</label>
-                <label><input type="checkbox" name="media" value="manuscript"> Letters and documents</label>
-                <label><input type="checkbox" name="media" value="book"> Books</label>
-                <label><input type="checkbox" name="media" value="article"> Articles</label>
-                <label><input type="checkbox" name="media" value="audio"> Audio</label>
-                <label><input type="checkbox" name="media" value="video"> Video</label>
-                <label><input type="checkbox" name="media" value="map"> Maps</label>
-                <label><input type="checkbox" name="media" value="web"> Websites</label>
-              </div>
-            </fieldset>
-
-            <fieldset>
-              <legend>Only sources made between</legend>
-              <div class="pair">
-                <label>From <input id="from" inputmode="numeric" maxlength="4" placeholder="1950" autocomplete="off"></label>
-                <label>To <input id="to" inputmode="numeric" maxlength="4" placeholder="1970" autocomplete="off"></label>
-              </div>
-            </fieldset>
-
-            <div class="pair">
-              <label>Sort by
-                <select id="sort">
-                  <option value="best">Best match</option>
-                  <option value="trust">Most trustworthy</option>
-                  <option value="oldest">Oldest first</option>
-                  <option value="newest">Newest first</option>
-                  <option value="cited">Most cited</option>
-                </select>
-              </label>
-              <label>Trust level
-                <select id="min_trust">
-                  <option value="0">Show everything</option>
-                  <option value="35">Mixed or better</option>
-                  <option value="55">Good or better</option>
-                  <option value="75">Strong only</option>
-                </select>
-              </label>
-            </div>
-
-            <div class="pair">
-              <label>Exact phrase <input id="phrase" maxlength="120" placeholder="iron curtain"></label>
-              <label>Leave out words <input id="exclude" maxlength="120" placeholder="movie, game"></label>
-            </div>
-
-            <div class="refine-actions">
-              <button id="reset-refine" class="btn quiet" type="button">Reset</button>
-            </div>
-          </div>
-        </details>
-      </form>
-    </section>
-
-    <section id="results" class="results" aria-labelledby="results-title">
-      <h2 id="results-title" class="sr-only">Results</h2>
-      <div id="live" class="sr-only" role="status" aria-live="polite"></div>
-      <div id="view"></div>
-    </section>
-  </main>
-
-  <footer class="foot wrap">
-    <p>An unofficial tool made by a student, not affiliated with or endorsed by National History Day.
-      Always open a source and read it yourself before you use it.
-      <a href="https://github.com/thecatthatflies/nhd-source-finder" target="_blank" rel="noopener noreferrer">Open source on GitHub</a>.</p>
-  </footer>
-
-  <dialog id="cite-dialog" class="dialog" aria-labelledby="cite-title"></dialog>
   <dialog id="bib-dialog" class="dialog sheet" aria-labelledby="bib-title"></dialog>
 
   <div id="print-area" aria-hidden="true"></div>
@@ -163,7 +183,7 @@
 
   <div id="check-overlay" class="check-overlay">
     <div class="check-card">
-      <p id="check-text">One more quick check, then we'll keep going.</p>
+      <p id="check-text">one more quick check, then we'll keep going.</p>
       <div id="check-box"></div>
     </div>
   </div>
