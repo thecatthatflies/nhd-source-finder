@@ -38,12 +38,44 @@ fn title_case(s: &str) -> String {
         .join(" ")
 }
 
+/// Databases fill the author field with stand-ins like "Unknown author". Those are not people.
+fn is_placeholder(n: &str) -> bool {
+    let t = n.trim().trim_matches(|c: char| c == '[' || c == ']' || c == '.').to_lowercase();
+    t.is_empty()
+        || t.contains("unknown")
+        || t.contains("anonymous")
+        || t.contains("not identified")
+        || t.contains("not specified")
+        || t.contains("unidentified")
+        || matches!(t.as_str(), "n/a" | "na" | "none" | "various" | "no author" | "null")
+}
+
+/// Groups, agencies and publications are cited as they are written, never flipped into "Last, First".
+fn is_organization(n: &str) -> bool {
+    const WORDS: &[&str] = &[
+        "library", "museum", "university", "college", "institution", "institute", "archives", "archive", "department",
+        "committee", "association", "society", "press", "company", "corporation", "bureau", "office", "council",
+        "commission", "foundation", "agency", "administration", "government", "congress", "senate", "national",
+        "times", "news", "magazine", "journal", "school", "service", "army", "navy", "board", "court", "league",
+        "union", "project", "center", "centre", "inc", "llc", "ltd",
+    ];
+    n.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|w| WORDS.contains(&w))
+}
+
 fn inverted(n: &str) -> String {
+    if is_organization(n) {
+        return n.trim().trim_end_matches(|c: char| c == ',' || c == '.').to_string();
+    }
     let (l, f) = split_name(n);
     if f.is_empty() { l } else { format!("{l}, {f}") }
 }
 
 fn natural(n: &str) -> String {
+    if is_organization(n) {
+        return n.trim().trim_end_matches(|c: char| c == ',' || c == '.').to_string();
+    }
     let (l, f) = split_name(n);
     if f.is_empty() { l } else { format!("{f} {l}") }
 }
@@ -125,8 +157,10 @@ pub fn cite(r: &Record) -> Citations {
         && r.container.is_none();
     let title = r.title.trim().trim_end_matches('.').to_string();
 
+    let authors: Vec<String> = r.authors.iter().filter(|a| !is_placeholder(a)).cloned().collect();
+
     // MLA 9
-    let mut mla = mla_authors(&r.authors);
+    let mut mla = mla_authors(&authors);
     if standalone {
         mla.push_str(&format!("*{title}*. "));
     } else {
@@ -150,7 +184,7 @@ pub fn cite(r: &Record) -> Citations {
     mla.push_str(&format!(" Accessed {accessed}."));
 
     // Chicago bibliography
-    let mut ch = chicago_authors(&r.authors);
+    let mut ch = chicago_authors(&authors);
     let cd = chicago_date(r);
     match r.media {
         Media::Book => {
@@ -234,6 +268,24 @@ mod tests {
     fn chicago_book_has_publisher_and_year() {
         let c = cite(&book());
         assert!(c.chicago.starts_with("Smith, Jane Q. *The Cuban Missile Crisis*. Oxford University Press, 2012."));
+    }
+
+    #[test]
+    fn placeholder_authors_are_not_cited_as_people() {
+        for stand_in in ["Unknown author", "Author unknown", "Unknown author Unknown", "Anonymous", "[Unidentified]", "n/a"] {
+            let r = Record { authors: vec![stand_in.into()], ..book() };
+            let c = cite(&r);
+            assert!(c.mla.starts_with("*The Cuban Missile Crisis*."), "{stand_in}: {}", c.mla);
+            assert!(!c.chicago.to_lowercase().contains("unknown"), "{stand_in}: {}", c.chicago);
+        }
+    }
+
+    #[test]
+    fn organizations_are_not_flipped_like_people() {
+        let r = Record { authors: vec!["Library of Congress".into()], ..book() };
+        assert!(cite(&r).mla.starts_with("Library of Congress. *The Cuban Missile Crisis*."));
+        let two = Record { authors: vec!["Jane Q. Smith".into(), "National Archives".into()], ..book() };
+        assert!(cite(&two).mla.starts_with("Smith, Jane Q., and National Archives. "));
     }
 
     #[test]
