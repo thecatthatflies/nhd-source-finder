@@ -1,0 +1,19 @@
+{
+  "name": "nhd-source-finder-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The website for NHD Source Finder: a Cloudflare Worker that gates the site behind Turnstile and proxies searches to the engine.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
