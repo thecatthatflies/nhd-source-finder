@@ -6,6 +6,8 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+pub const USER_AGENT: &str = "NHDSourceEngine/0.1 (student research tool; low volume)";
+
 pub struct Net {
     pub client: reqwest::Client,
     hosts: Mutex<HashMap<String, HostState>>,
@@ -30,7 +32,7 @@ impl Net {
         )
         .expect("init cache");
         let client = reqwest::Client::builder()
-            .user_agent("NHDSourceEngine/0.1 (personal student research tool; low volume)")
+            .user_agent(USER_AGENT)
             .timeout(Duration::from_secs(14))
             .connect_timeout(Duration::from_secs(6))
             .redirect(reqwest::redirect::Policy::limited(8))
