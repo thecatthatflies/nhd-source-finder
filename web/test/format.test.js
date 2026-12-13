@@ -1,13 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  kindLabel, kindTone, trustWord, italicRuns, plainText, escapeHtml, citationHtml, hostOf, safeUrl, metaLine, describeCheck, plural, mediaLabel,
+  kindLabel, kindTone, trustWord, italicRuns, plainText, escapeHtml, citationHtml, hostOf, safeUrl, metaLine, describeCheck, plural, mediaLabel, rowMeta, ringTone, mediaIcon,
 } from "../public/lib/format.js";
 
+test("a row's second line reads like a citation stub", () => {
+  assert.equal(rowMeta({ authors: ["Ada Lovelace", "Charles Babbage"], year: 1843, container: "Taylor's Scientific Memoirs" }), "Ada Lovelace et al. · 1843 · Taylor's Scientific Memoirs");
+  assert.equal(rowMeta({ authors: [], date: "1956-01-01", publisher: "Library of Congress" }), "1956-01-01 · Library of Congress");
+  assert.equal(rowMeta({}), "");
+});
+
+test("the trust ring changes colour at the same points as the mac app", () => {
+  assert.deepEqual([70, 65, 64, 45, 44, 25, 24, 0].map(ringTone), ["good", "good", "okay", "okay", "mixed", "mixed", "careful", "careful"]);
+});
+
+test("every kind of media has an icon", () => {
+  for (const m of ["book", "article", "newspaper", "image", "audio", "video", "map", "manuscript", "web", "reference", "other", "nonsense"]) assert.ok(mediaIcon(m));
+});
+
 test("kind labels are plain English", () => {
-  assert.equal(kindLabel("primary"), "Primary source");
-  assert.equal(kindLabel("likely_primary"), "Probably primary");
-  assert.equal(kindLabel("nonsense"), "Not sure yet");
+  assert.equal(kindLabel("primary"), "primary source");
+  assert.equal(kindLabel("likely_primary"), "probably primary");
+  assert.equal(kindLabel("nonsense"), "not sure yet");
   assert.equal(kindTone("primary"), "primary");
   assert.equal(kindTone("likely_primary"), "primary");
   assert.equal(kindTone("secondary"), "secondary");
@@ -15,14 +29,14 @@ test("kind labels are plain English", () => {
 });
 
 test("trust words follow the thresholds", () => {
-  assert.equal(trustWord(90).word, "Strong");
-  assert.equal(trustWord(75).word, "Strong");
-  assert.equal(trustWord(74).word, "Good");
-  assert.equal(trustWord(55).word, "Good");
-  assert.equal(trustWord(54).word, "Mixed");
-  assert.equal(trustWord(35).word, "Mixed");
-  assert.equal(trustWord(34).word, "Be careful");
-  assert.equal(trustWord(undefined).word, "Be careful");
+  assert.equal(trustWord(90).word, "strong");
+  assert.equal(trustWord(75).word, "strong");
+  assert.equal(trustWord(74).word, "good");
+  assert.equal(trustWord(55).word, "good");
+  assert.equal(trustWord(54).word, "mixed");
+  assert.equal(trustWord(35).word, "mixed");
+  assert.equal(trustWord(34).word, "be careful");
+  assert.equal(trustWord(undefined).word, "be careful");
 });
 
 test("italic markers become runs", () => {
@@ -56,9 +70,9 @@ test("hostOf and safeUrl", () => {
 });
 
 test("meta line shows place, year and type", () => {
-  assert.equal(metaLine({ container: "The Evening Star", year: 1962, media: "newspaper", source: "Chronicling America" }), "The Evening Star · 1962 · Newspaper");
-  assert.equal(metaLine({ source: "Library of Congress", media: "image" }), "Library of Congress · Photo or image");
-  assert.equal(mediaLabel("whatever"), "Source");
+  assert.equal(metaLine({ container: "The Evening Star", year: 1962, media: "newspaper", source: "Chronicling America" }), "The Evening Star · 1962 · newspaper");
+  assert.equal(metaLine({ source: "Library of Congress", media: "image" }), "Library of Congress · image");
+  assert.equal(mediaLabel("whatever"), "source");
 });
 
 test("link check summaries", () => {
@@ -69,7 +83,7 @@ test("link check summaries", () => {
   const dead = describeCheck({ ok: true, live: false, status: 404, wayback: { available: true, url: "http://web.archive.org/x" } });
   assert.equal(dead.tone, "careful");
   assert.equal(dead.wayback.url, "http://web.archive.org/x");
-  assert.equal(describeCheck({ ok: true, live: false, error: "That link points somewhere private, so we skipped it." }).text, "That link points somewhere private, so we skipped it.");
+  assert.equal(describeCheck({ ok: true, live: false, error: "that link points somewhere private, so we skipped it." }).text, "that link points somewhere private, so we skipped it.");
   assert.equal(describeCheck(null).tone, "careful");
 });
 

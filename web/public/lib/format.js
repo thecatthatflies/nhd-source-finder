@@ -1,38 +1,91 @@
 // Turning engine data into words a student would use. No DOM in here, so it can be tested.
 
 const KIND_LABELS = {
-  primary: "Primary source",
-  likely_primary: "Probably primary",
-  secondary: "Secondary source",
-  tertiary: "Reference work",
-  unclear: "Not sure yet",
+  primary: "primary source",
+  likely_primary: "probably primary",
+  secondary: "secondary source",
+  tertiary: "reference work",
+  unclear: "not sure yet",
+};
+
+const KIND_SHORT = {
+  primary: "primary",
+  likely_primary: "likely primary",
+  secondary: "secondary",
+  tertiary: "reference",
+  unclear: "unclear",
 };
 
 const KIND_HINTS = {
-  primary: "Made at the time of your event, by someone who was there or close to it.",
-  likely_primary: "Looks like it was made around your event. Open it to be sure.",
-  secondary: "Written later by someone looking back on the event.",
-  tertiary: "An encyclopedia or summary. Good for background, not for quoting as evidence.",
-  unclear: "We can't tell. Add your event's years under Refine to help.",
+  primary: "made at the time of your event, by someone who was there or close to it.",
+  likely_primary: "looks like it was made around your event. open it to be sure.",
+  secondary: "written later by someone looking back on the event.",
+  tertiary: "an encyclopedia or summary. fine for background, not for quoting as evidence.",
+  unclear: "we can't tell yet. add the years your topic happened and we'll sort it out.",
 };
 
 const MEDIA_LABELS = {
-  book: "Book",
-  article: "Article",
-  newspaper: "Newspaper",
-  image: "Photo or image",
-  audio: "Audio",
-  video: "Video",
-  map: "Map",
-  manuscript: "Letter or manuscript",
-  web: "Website",
-  reference: "Reference",
-  dataset: "Data",
-  other: "Source",
+  book: "book",
+  article: "article",
+  newspaper: "newspaper",
+  image: "image",
+  audio: "audio",
+  video: "video",
+  map: "map",
+  manuscript: "document",
+  web: "website",
+  reference: "reference",
+  dataset: "data",
+  other: "source",
+};
+
+const MEDIA_ICONS = {
+  book: "book",
+  article: "doc",
+  newspaper: "news",
+  image: "photo",
+  audio: "audio",
+  video: "video",
+  map: "map",
+  manuscript: "doc",
+  web: "globe",
+  reference: "book",
+  dataset: "doc",
+  other: "archive",
 };
 
 export function kindLabel(label) {
   return KIND_LABELS[label] ?? KIND_LABELS.unclear;
+}
+
+export function kindShort(label) {
+  return KIND_SHORT[label] ?? KIND_SHORT.unclear;
+}
+
+/** Name of the sprite icon for a kind of media. */
+export function mediaIcon(media) {
+  return MEDIA_ICONS[media] ?? MEDIA_ICONS.other;
+}
+
+/** Colour band for the trust ring: green, yellow, orange or red. */
+export function ringTone(score) {
+  const n = Number(score) || 0;
+  if (n >= 65) return "good";
+  if (n >= 45) return "okay";
+  if (n >= 25) return "mixed";
+  return "careful";
+}
+
+/** "author et al. · 1956 · library of congress", for the line under a title. */
+export function rowMeta(record) {
+  const bits = [];
+  const a = record.authors?.[0];
+  if (a) bits.push(record.authors.length > 1 ? `${a} et al.` : a);
+  const when = record.date || (record.year ? String(record.year) : "");
+  if (when) bits.push(when);
+  const where = record.container || record.publisher;
+  if (where) bits.push(where);
+  return bits.join(" · ");
 }
 
 export function kindHint(label) {
@@ -53,10 +106,10 @@ export function mediaLabel(media) {
 /** { word, tone } for a trust score from 0 to 100. */
 export function trustWord(score) {
   const n = Number(score) || 0;
-  if (n >= 75) return { word: "Strong", tone: "good" };
-  if (n >= 55) return { word: "Good", tone: "okay" };
-  if (n >= 35) return { word: "Mixed", tone: "mixed" };
-  return { word: "Be careful", tone: "careful" };
+  if (n >= 75) return { word: "strong", tone: "good" };
+  if (n >= 55) return { word: "good", tone: "okay" };
+  if (n >= 35) return { word: "mixed", tone: "mixed" };
+  return { word: "be careful", tone: "careful" };
 }
 
 /** Split text on *italic* markers (the engine's citation format) into plain and italic runs. */
@@ -120,16 +173,16 @@ export function metaLine(record) {
 
 /** A friendly summary of what the link check found. */
 export function describeCheck(v) {
-  if (!v || v.ok === false) return { tone: "careful", text: v?.error || "We couldn't check this link." };
-  const wayback = v.wayback?.available ? { url: safeUrl(v.wayback.url), text: "Saved copy on the Wayback Machine" } : null;
+  if (!v || v.ok === false) return { tone: "careful", text: v?.error || "couldn't check this link right now. try again in a minute." };
+  const wayback = v.wayback?.available ? { url: safeUrl(v.wayback.url), text: "saved copy on the wayback machine" } : null;
   if (v.live === true) {
-    const moved = v.redirected && v.final_url ? ` It sends you to ${hostOf(v.final_url) || "another page"}.` : "";
-    const secure = v.https === false ? " The page isn't encrypted, so don't type anything private into it." : "";
-    return { tone: "good", text: `The link works.${moved}${secure}`, wayback };
+    const moved = v.redirected && v.final_url ? ` it sends you to ${hostOf(v.final_url) || "another page"}.` : "";
+    const secure = v.https === false ? " the page isn't encrypted, so don't type anything private into it." : "";
+    return { tone: "good", text: `the link works.${moved}${secure}`, wayback };
   }
   if (v.error) return { tone: "careful", text: v.error, wayback };
-  if (v.status) return { tone: "careful", text: "This link isn't working right now (the site said it can't be found or opened).", wayback };
-  return { tone: "mixed", text: "We couldn't tell if this link works.", wayback };
+  if (v.status) return { tone: "careful", text: "this link doesn't work anymore. use the saved copy if there is one.", wayback };
+  return { tone: "mixed", text: "couldn't tell if this link works.", wayback };
 }
 
 export function plural(n, one, many) {
