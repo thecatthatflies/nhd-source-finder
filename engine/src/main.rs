@@ -1,3 +1,4 @@
+mod budget;
 mod cite;
 mod connectors;
 mod guard;
@@ -46,6 +47,9 @@ async fn main() {
         .route("/verify", get(verify))
         .route("/suggest", get(suggest))
         .with_state(app);
+    // Added before the secret check, so callers without the secret are turned away first
+    // and never use up the budget.
+    router = router.layer(middleware::from_fn_with_state(Arc::new(budget::Budgets::from_env()), enforce_budget));
     match connectors::env("ORIGIN_SECRET") {
         Some(secret) => {
             println!("ORIGIN_SECRET is set: requests need a matching x-origin-secret header");
@@ -57,6 +61,17 @@ async fn main() {
     let listener = tokio::net::TcpListener::bind(&addr).await.expect("bind");
     println!("nhd-engine listening on http://{addr}");
     axum::serve(listener, router).await.unwrap();
+}
+
+/// Caps the total work the engine does per minute, whoever is asking.
+async fn enforce_budget(State(b): State<Arc<budget::Budgets>>, req: Request, next: Next) -> Response {
+    if b.allow(budget::classify(req.uri().path())) {
+        next.run(req).await
+    } else {
+        let mut res = (StatusCode::TOO_MANY_REQUESTS, "busy").into_response();
+        res.headers_mut().insert("retry-after", "20".parse().unwrap());
+        res
+    }
 }
 
 /// Only let through requests that carry the shared secret. Used when the engine sits
