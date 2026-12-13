@@ -1,0 +1,86 @@
+.gate {
+  width: min(100% - 2rem, 34rem);
+  margin: 0 auto;
+  padding: clamp(2rem, 9vh, 5rem) 0 3rem;
+  display: grid;
+  gap: 1.1rem;
+  justify-items: start;
+}
+
+h1 {
+  margin: 1.4rem 0 0;
+  font: 600 clamp(1.9rem, 6vw, 2.6rem)/1.1 var(--serif);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lede {
+  margin: 0;
+  color: var(--ink-2);
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+.widget {
+  min-height: 65px;
+  min-width: 300px;
+  max-width: 100%;
+}
+
+.status {
+  margin: 0;
+  color: var(--ink-2);
+  min-height: 1.6em;
+}
+
+.status[data-tone="bad"] {
+  color: var(--careful);
+}
+
+.retry {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.retry:hover {
+  background: var(--accent-strong);
+}
+
+.help {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 0.9rem;
+  color: var(--ink-2);
+}
+
+.help summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+}
+
+.help ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+footer {
+  margin-top: 1.5rem;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+footer p {
+  margin: 0;
+  max-width: 60ch;
+}
