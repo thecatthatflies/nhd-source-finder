@@ -1,22 +1,22 @@
-# NHD Source Finder
+# nhd source finder
 
-Find, rate and cite primary and secondary sources for a history project, all in one search.
+find, rate and cite primary and secondary sources for a history project, all in one search.
 
-You type a topic. It searches about 14 free databases at once (Library of Congress, Internet Archive, Smithsonian, Chronicling America newspapers, scholarly indexes and more), sorts what it finds into primary and secondary sources, gives each one a trust rating you can read the reasons for, and writes the MLA 9 or Chicago citation for you.
+you type a topic. it searches about 14 free databases at once (library of congress, internet archive, smithsonian, chronicling america newspapers, scholarly indexes and more), sorts what it finds into primary and secondary sources, gives each one a trust rating you can read the reasons for, and writes the mla 9 or chicago citation for you.
 
-> An unofficial tool made by a student. It is not affiliated with or endorsed by National History Day. Always open a source and read it yourself before you rely on it.
+> an unofficial tool made by a student. it is not affiliated with or endorsed by national history day. always open a source and read it yourself before you rely on it.
 
-## What it does
+## what it does
 
-- **One search, many archives.** Quick results show up first, slower archives fill in after.
-- **Primary or secondary, explained.** Tell it when your topic happened and it works out which sources were made back then and which were written later. You can override it.
-- **Trust ratings with reasons.** Every result shows why it scored the way it did.
-- **Citations that are ready to paste.** MLA 9 and Chicago, with italics that survive a copy into Google Docs.
-- **Link checker.** Check a link before you cite it, and get a Wayback Machine copy if one exists.
-- **Your bibliography.** Save sources, add annotations, group them into primary and secondary, print it, or download it as text or a backup file.
-- **Built for school Chromebooks.** No web fonts, no heavy frameworks, large tap targets, light and dark mode, and a backup button because school devices sometimes wipe browser storage.
+- **one search, many archives.** quick results show up first, slower archives fill in after.
+- **primary or secondary, explained.** tell it when your topic happened and it works out which sources were made back then and which were written later. you can override it.
+- **trust ratings with reasons.** every result shows why it scored the way it did.
+- **citations that are ready to paste.** mla 9 and chicago, with italics that survive a copy into google docs.
+- **link checker.** check a link before you cite it, and get a wayback machine copy if one exists.
+- **your bibliography.** save sources, add annotations, group them into primary and secondary, print it, or download it as text or a backup file.
+- **built for school chromebooks.** no web fonts, no heavy frameworks, large tap targets, light and dark mode, and a backup button because school devices sometimes wipe browser storage.
 
-## How it is built
+## how it is built
 
 ```
 engine/   Rust (axum) search engine: connectors, ranking, citations, link checker, SQLite cache
@@ -25,20 +25,20 @@ app/      Optional native macOS app (SwiftUI) that talks to a local engine
 docs/     Architecture, deployment and security notes
 ```
 
-The public site is a Cloudflare Worker. It serves a captcha gate, checks a Cloudflare Turnstile token on every search, link check and suggestion, and only then asks the engine. The engine only answers requests that carry a shared secret. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [SECURITY.md](SECURITY.md).
+the public site is a cloudflare worker. it serves a captcha gate, checks a cloudflare turnstile token on every search, link check and suggestion, and only then asks the engine. the engine only answers requests that carry a shared secret. see [docs/architecture.md](docs/ARCHITECTURE.md) and [security.md](SECURITY.md).
 
-## Run it on your own computer
+## run it on your own computer
 
-You need Rust and Node 20 or newer.
+you need rust and node 20 or newer.
 
 ```bash
 cd engine
 cargo run
 ```
 
-That starts the engine on `127.0.0.1:8787`. Try `http://127.0.0.1:8787/search?q=Rosa+Parks`.
+that starts the engine on `127.0.0.1:8787`. try `http://127.0.0.1:8787/search?q=Rosa+Parks`.
 
-To run the website around it:
+to run the website around it:
 
 ```bash
 cd web
@@ -47,35 +47,35 @@ cp .dev.vars.example .dev.vars
 npm run dev
 ```
 
-The example file uses Cloudflare's published Turnstile test keys, so the check always passes locally.
+the example file uses cloudflare's published turnstile test keys, so the check always passes locally.
 
-### Engine settings
+### engine settings
 
-| Variable | What it does |
+| variable | what it does |
 | --- | --- |
-| `PORT` | Port to listen on. Default `8787`. |
-| `BIND` | Address to listen on. Default `127.0.0.1`, so a fresh install is never open to the network. |
-| `CACHE_PATH` | Where the SQLite cache lives. |
-| `ORIGIN_SECRET` | If set, every request must send it in `x-origin-secret`. Others get a plain 404. |
-| `SEARCHES_PER_MINUTE` | Total searches per minute across everyone. Default `60`. |
-| `LINK_CHECKS_PER_MINUTE` | Total link checks per minute. Default `40`. |
-| `S2_API_KEY`, `GOOGLE_BOOKS_KEY`, `EUROPEANA_KEY`, `SMITHSONIAN_KEY`, `DPLA_KEY`, `BRAVE_API_KEY`, `SEARXNG_URL` | Optional keys that switch on more databases. |
+| `PORT` | port to listen on. default `8787`. |
+| `BIND` | address to listen on. default `127.0.0.1`, so a fresh install is never open to the network. |
+| `CACHE_PATH` | where the sqlite cache lives. |
+| `ORIGIN_SECRET` | if set, every request must send it in `x-origin-secret`. others get a plain 404. |
+| `SEARCHES_PER_MINUTE` | total searches per minute across everyone. default `60`. |
+| `LINK_CHECKS_PER_MINUTE` | total link checks per minute. default `40`. |
+| `S2_API_KEY`, `GOOGLE_BOOKS_KEY`, `EUROPEANA_KEY`, `SMITHSONIAN_KEY`, `DPLA_KEY`, `BRAVE_API_KEY`, `SEARXNG_URL` | optional keys that switch on more databases. |
 
-## Tests
+## tests
 
 ```bash
 cd engine && cargo test
 cd web && npm test
 ```
 
-## Hosting your own
+## hosting your own
 
-[docs/DEPLOY.md](docs/DEPLOY.md) walks through it.
+[docs/deploy.md](docs/DEPLOY.md) walks through it.
 
-## Contributing
+## contributing
 
-Bug reports, new databases and better wording are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+bug reports, new databases and better wording are all welcome. start with [contributing.md](CONTRIBUTING.md).
 
-## License
+## license
 
-MIT. See [LICENSE](LICENSE).
+mit. see [license](LICENSE).

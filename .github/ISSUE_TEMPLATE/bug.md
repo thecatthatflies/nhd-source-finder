@@ -1,12 +1,12 @@
 ---
-name: Something is broken
-about: A search, citation or page didn't behave
+name: something is broken
+about: a search, citation or page didn't behave
 ---
 
-**What you did**
+**what you did**
 
-**What you expected**
+**what you expected**
 
-**What happened**
+**what happened**
 
-Device and browser (for example, a school Chromebook with Chrome):
+device and browser (for example, a school chromebook with chrome):

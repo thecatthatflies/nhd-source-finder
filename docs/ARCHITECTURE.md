@@ -1,4 +1,4 @@
-# Architecture
+# architecture
 
 ```
 browser  ->  Cloudflare Worker  ->  engine (Rust)  ->  ~14 public databases
@@ -8,24 +8,24 @@ browser  ->  Cloudflare Worker  ->  engine (Rust)  ->  ~14 public databases
                                      SQLite cache
 ```
 
-## Worker (`web/`)
+## worker (`web/`)
 
-- `src/worker.js` routes requests. Without a valid session cookie only the check page is served.
-- `src/session.js` signs and reads the session cookie (HMAC-SHA256, 45 minutes, sliding refresh).
-- `src/turnstile.js` verifies tokens with Cloudflare, including action and hostname.
+- `src/worker.js` routes requests. without a valid session cookie only the check page is served.
+- `src/session.js` signs and reads the session cookie (hmac-sha256, 45 minutes, sliding refresh).
+- `src/turnstile.js` verifies tokens with cloudflare, including action and hostname.
 - `src/proxy.js` allows only known routes and parameters, trims text and caps numbers.
-- `src/assets.js` loads the front end from Workers Static Assets, or from a pinned commit URL.
-- `public/` is the front end: vanilla HTML, CSS and ES modules.
+- `src/assets.js` loads the front end from workers static assets, or from a pinned commit url.
+- `public/` is the front end: vanilla html, css and es modules.
 
-## Engine (`engine/`)
+## engine (`engine/`)
 
 - `connectors.rs` talks to each database.
 - `rank.rs` scores trust and decides primary or secondary from the event dates.
-- `cite.rs` writes MLA 9 and Chicago citations.
+- `cite.rs` writes mla 9 and chicago citations.
 - `guard.rs` makes the link checker safe to expose.
 - `budget.rs` caps total work per minute.
-- `net.rs` holds the HTTP client and the SQLite cache.
+- `net.rs` holds the http client and the sqlite cache.
 
-## Why a cache?
+## why a cache?
 
-One search asks around 14 services. Saving results means repeat searches are instant and the free services are not hit twice for the same question.
+one search asks around 14 services. saving results means repeat searches are instant and the free services are not hit twice for the same question.

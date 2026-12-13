@@ -1,6 +1,6 @@
-## What changed
+## what changed
 
-## How you checked it
+## how you checked it
 
 - [ ] `cargo test` and `npm test` pass
-- [ ] Wording is plain and kind
+- [ ] wording is plain and kind
