@@ -66,8 +66,8 @@ impl Budgets {
     pub fn from_env() -> Self {
         let n = |k: &str, d: u32| crate::connectors::env(k).and_then(|v| v.parse().ok()).unwrap_or(d);
         Budgets {
-            search: Window::new(n("SEARCHES_PER_MINUTE", 90), Duration::from_secs(60)),
-            verify: Window::new(n("LINK_CHECKS_PER_MINUTE", 60), Duration::from_secs(60)),
+            search: Window::new(n("SEARCHES_PER_MINUTE", 60), Duration::from_secs(60)),
+            verify: Window::new(n("LINK_CHECKS_PER_MINUTE", 40), Duration::from_secs(60)),
         }
     }
 

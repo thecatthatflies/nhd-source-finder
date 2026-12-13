@@ -57,8 +57,8 @@ The example file uses Cloudflare's published Turnstile test keys, so the check a
 | `BIND` | Address to listen on. Default `127.0.0.1`, so a fresh install is never open to the network. |
 | `CACHE_PATH` | Where the SQLite cache lives. |
 | `ORIGIN_SECRET` | If set, every request must send it in `x-origin-secret`. Others get a plain 404. |
-| `SEARCHES_PER_MINUTE` | Total searches per minute across everyone. Default `90`. |
-| `LINK_CHECKS_PER_MINUTE` | Total link checks per minute. Default `60`. |
+| `SEARCHES_PER_MINUTE` | Total searches per minute across everyone. Default `60`. |
+| `LINK_CHECKS_PER_MINUTE` | Total link checks per minute. Default `40`. |
 | `S2_API_KEY`, `GOOGLE_BOOKS_KEY`, `EUROPEANA_KEY`, `SMITHSONIAN_KEY`, `DPLA_KEY`, `BRAVE_API_KEY`, `SEARXNG_URL` | Optional keys that switch on more databases. |
 
 ## Tests
