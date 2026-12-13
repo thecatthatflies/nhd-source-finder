@@ -356,3 +356,19 @@ pub fn classify(r: &Record, event: Option<(i32, i32)>, window: i32) -> Kind {
     };
     Kind { label: label.into(), confidence: ((p.abs() / 4.0).min(1.0) * 100.0).round() / 100.0, reasons }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tokenize_drops_stop_words_and_punctuation() {
+        assert_eq!(tokenize("The Cuban Missile Crisis, 1962!"), vec!["cuban", "missile", "crisis", "1962"]);
+        assert!(tokenize("a an the of").is_empty());
+    }
+
+    #[test]
+    fn title_normalization_ignores_case_and_punctuation() {
+        assert_eq!(norm_title("The Great Depression: A History"), norm_title("great depression a history"));
+    }
+}
