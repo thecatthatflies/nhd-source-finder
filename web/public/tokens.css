@@ -1,75 +1,74 @@
-/* Design tokens shared by the check page and the app.
-   Warm paper, ink, one green. Light by day, dark when the device asks for it.
-   System fonts on purpose: nothing to download, nothing to shift, fast on school Chromebooks. */
+/* design tokens shared by the check page and the app.
+   plain system look: the device's own font, a system blue, grouped grey panels.
+   nothing to download, so it stays quick on school chromebooks. */
 
 :root {
   color-scheme: light dark;
 
-  --paper: oklch(0.975 0.012 85);
-  --paper-2: oklch(0.953 0.016 85);
-  --raised: oklch(0.992 0.006 85);
-  --ink: oklch(0.24 0.02 60);
-  --ink-2: oklch(0.43 0.02 60);
-  --line: oklch(0.88 0.016 80);
-  --line-strong: oklch(0.78 0.02 80);
+  --paper: #ffffff;
+  --paper-2: #f2f2f7;
+  --raised: #ffffff;
+  --ink: #1d1d1f;
+  --ink-2: #636366;
+  --line: #e0e0e5;
+  --line-strong: #c4c4cc;
 
-  --accent: oklch(0.44 0.085 172);
-  --accent-strong: oklch(0.37 0.08 172);
-  --accent-soft: oklch(0.93 0.04 165);
-  --on-accent: oklch(0.985 0.01 85);
+  --accent: #007aff;
+  --accent-strong: #0060d0;
+  --accent-soft: #e5f0ff;
+  --on-accent: #ffffff;
 
-  --primary-bg: oklch(0.92 0.05 160);
-  --primary-fg: oklch(0.31 0.07 165);
-  --secondary-bg: oklch(0.93 0.03 250);
-  --secondary-fg: oklch(0.33 0.06 255);
-  --neutral-bg: oklch(0.925 0.02 85);
-  --neutral-fg: oklch(0.38 0.03 70);
+  --primary-bg: #e3f5e9;
+  --primary-fg: #12652f;
+  --secondary-bg: #e5effd;
+  --secondary-fg: #1d4f9c;
+  --neutral-bg: #ececf0;
+  --neutral-fg: #55555c;
 
-  --good: oklch(0.38 0.09 160);
-  --okay: oklch(0.42 0.07 220);
-  --mixed: oklch(0.44 0.1 70);
-  --careful: oklch(0.46 0.16 30);
+  --good: #12652f;
+  --okay: #8a6d00;
+  --mixed: #b25a00;
+  --careful: #c0262d;
 
-  --sel: oklch(0.88 0.07 165);
+  --sel: #d6e8ff;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12);
 
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", Georgia, serif;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
-
-  --radius: 10px;
-  --radius-lg: 14px;
-  --shadow: 0 1px 2px oklch(0.3 0.02 60 / 0.08), 0 6px 20px oklch(0.3 0.02 60 / 0.08);
+  --sans: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --serif: var(--sans);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: oklch(0.2 0.01 70);
-    --paper-2: oklch(0.235 0.012 70);
-    --raised: oklch(0.265 0.013 70);
-    --ink: oklch(0.94 0.01 85);
-    --ink-2: oklch(0.76 0.015 85);
-    --line: oklch(0.33 0.012 70);
-    --line-strong: oklch(0.45 0.014 70);
+    --paper: #1c1c1e;
+    --paper-2: #2a2a2d;
+    --raised: #2c2c2f;
+    --ink: #f5f5f7;
+    --ink-2: #a1a1a8;
+    --line: #38383c;
+    --line-strong: #505056;
 
-    --accent: oklch(0.78 0.1 165);
-    --accent-strong: oklch(0.85 0.09 165);
-    --accent-soft: oklch(0.3 0.04 170);
-    --on-accent: oklch(0.2 0.02 170);
+    --accent: #0a84ff;
+    --accent-strong: #5eacff;
+    --accent-soft: #14304f;
+    --on-accent: #ffffff;
 
-    --primary-bg: oklch(0.33 0.06 165);
-    --primary-fg: oklch(0.9 0.06 160);
-    --secondary-bg: oklch(0.32 0.04 255);
-    --secondary-fg: oklch(0.89 0.04 250);
-    --neutral-bg: oklch(0.3 0.015 80);
-    --neutral-fg: oklch(0.85 0.02 85);
+    --primary-bg: #16382a;
+    --primary-fg: #6fd69a;
+    --secondary-bg: #182f52;
+    --secondary-fg: #8bb8f5;
+    --neutral-bg: #38383c;
+    --neutral-fg: #c4c4ca;
 
-    --good: oklch(0.8 0.11 160);
-    --okay: oklch(0.8 0.08 220);
-    --mixed: oklch(0.82 0.11 80);
-    --careful: oklch(0.76 0.13 30);
+    --good: #6fd69a;
+    --okay: #e6c34d;
+    --mixed: #f0a050;
+    --careful: #ff8a8f;
 
-    --sel: oklch(0.42 0.08 165);
-    --shadow: 0 1px 2px oklch(0 0 0 / 0.4), 0 8px 24px oklch(0 0 0 / 0.35);
+    --sel: #1d3f66;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45);
   }
 }
 
@@ -82,7 +81,6 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scrollbar-color: var(--line-strong) transparent;
   accent-color: var(--accent);
 }
 
@@ -91,9 +89,8 @@ body {
   min-height: 100dvh;
   background: var(--paper);
   color: var(--ink);
-  font: 1.0625rem/1.55 var(--sans);
+  font: 0.9375rem/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 
 ::selection {
@@ -142,16 +139,15 @@ a {
 .wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  font: 600 1.2rem/1 var(--serif);
-  letter-spacing: -0.01em;
+  gap: 0.55rem;
+  font: 600 1rem/1 var(--sans);
   color: var(--ink);
   text-decoration: none;
 }
 
 .wordmark img {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 1.6rem;
+  height: 1.6rem;
   display: block;
 }
 
