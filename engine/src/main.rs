@@ -23,6 +23,8 @@ use std::time::{Duration, Instant};
 
 /// Longest link `/verify` will look at.
 const MAX_URL_LEN: usize = 2048;
+/// Longest search text, phrase or exclusion list the engine will use.
+const MAX_QUERY_LEN: usize = 300;
 
 struct App {
     net: net::Net,
@@ -79,7 +81,14 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::constant_time_eq;
+    use super::{clip, constant_time_eq};
+
+    #[test]
+    fn clip_counts_characters_not_bytes() {
+        assert_eq!(clip("héllo wörld", 5), "héllo");
+        assert_eq!(clip("short", 50), "short");
+        assert_eq!(clip("", 3), "");
+    }
 
     #[test]
     fn secret_comparison() {
@@ -122,8 +131,18 @@ fn csv(s: &Option<String>) -> Vec<String> {
         .collect()
 }
 
-async fn search(State(app): State<Arc<App>>, Query(p): Query<SearchParams>) -> Json<SearchResponse> {
+/// Keep user-supplied text to a sensible length (counted in characters, so it never cuts a letter in half).
+fn clip(s: &str, max: usize) -> String {
+    s.chars().take(max).collect()
+}
+
+async fn search(State(app): State<Arc<App>>, Query(mut p): Query<SearchParams>) -> Json<SearchResponse> {
     let t0 = Instant::now();
+    p.q = clip(&p.q, MAX_QUERY_LEN);
+    p.phrase = p.phrase.map(|s| clip(&s, MAX_QUERY_LEN));
+    p.exclude = p.exclude.map(|s| clip(&s, MAX_QUERY_LEN));
+    p.sources = p.sources.map(|s| clip(&s, 200));
+    p.media = p.media.map(|s| clip(&s, 200));
     let year_now = chrono::Local::now().year();
     let phrase = p.phrase.clone().filter(|s| !s.trim().is_empty());
     let mut text = p.q.trim().to_string();
@@ -396,7 +415,7 @@ struct SuggestParams {
 
 /// Related topics and search terms (from Wikipedia titles and OpenAlex keywords).
 async fn suggest(State(app): State<Arc<App>>, Query(s): Query<SuggestParams>) -> Json<Value> {
-    let q = urlencoding::encode(s.q.trim()).into_owned();
+    let q = urlencoding::encode(clip(s.q.trim(), MAX_QUERY_LEN).as_str()).into_owned();
     let wiki = format!("https://en.wikipedia.org/w/api.php?action=opensearch&search={q}&limit=8&format=json");
     let oa = format!("https://api.openalex.org/autocomplete/keywords?q={q}");
     let (w, o) = tokio::join!(app.net.get_json(&wiki, &[], 300, 86_400), app.net.get_json(&oa, &[], 300, 86_400));
