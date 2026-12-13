@@ -257,3 +257,30 @@ test("repeat visits to shared files get a small 304 and are always revalidated",
   assert.equal(again.status, 304);
   assert.equal(await again.text(), "");
 });
+
+test("files can come from a pinned base address instead of the assets binding", async () => {
+  const env = makeEnv({ ASSETS: undefined, ASSET_BASE: "https://raw.example/repo/abc123/web/public/" });
+  const seen = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    seen.push(String(url));
+    const path = String(url).replace("https://raw.example/repo/abc123/web/public", "");
+    return FILES[path] === undefined ? new Response("nope", { status: 404 }) : new Response(FILES[path], { headers: { "content-type": "text/plain" } });
+  };
+  try {
+    const gate = await worker.fetch(req("/"), env);
+    assert.ok((await gate.text()).includes("<h1>gate</h1>"));
+    const css = await worker.fetch(req("/gate.css"), env);
+    assert.equal(css.headers.get("content-type"), "text/css; charset=utf-8");
+    assert.equal((await worker.fetch(req("/app.js"), env)).status, 404);
+    assert.ok(seen.includes("https://raw.example/repo/abc123/web/public/gate.html"));
+    assert.ok(!seen.some((u) => u.includes("app.js")), "private files are never fetched for visitors without a session");
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("a worker with neither assets nor a base address says it is not set up", async () => {
+  const res = await worker.fetch(req("/"), makeEnv({ ASSETS: undefined }));
+  assert.equal(res.status, 503);
+});

@@ -10,6 +10,7 @@ import { createSession, readSession, secondsLeft, SESSION_TTL_SECONDS, REFRESH_B
 import { verifyToken } from "./turnstile.js";
 import { ROUTES, buildUpstream, callEngine } from "./proxy.js";
 import { allow } from "./limits.js";
+import { hasAssets, loadAsset } from "./assets.js";
 
 /** Files anyone can fetch: just enough to show the check. */
 const PUBLIC_FILES = new Set(["/tokens.css", "/gate.css", "/gate.js", "/favicon.svg", "/robots.txt"]);
@@ -38,7 +39,7 @@ export default {
 };
 
 function configured(env) {
-  return Boolean(env.TURNSTILE_SECRET && env.SESSION_SECRET && env.ORIGIN_SECRET && env.ORIGIN_URL && env.ASSETS);
+  return Boolean(env.TURNSTILE_SECRET && env.SESSION_SECRET && env.ORIGIN_SECRET && env.ORIGIN_URL && hasAssets(env));
 }
 
 async function handle(request, env) {
@@ -71,13 +72,8 @@ async function currentSession(request, env) {
 }
 
 async function asset(env, request, path, cacheControl) {
-  // Pass conditional headers through so repeat visits get a tiny 304 instead of the whole file.
-  const headers = new Headers();
-  for (const h of ["if-none-match", "if-modified-since"]) {
-    const v = request.headers.get(h);
-    if (v) headers.set(h, v);
-  }
-  const res = await env.ASSETS.fetch(new Request(new URL(path, request.url), { method: "GET", headers }));
+  // Conditional headers pass through so repeat visits get a tiny 304 instead of the whole file.
+  const res = await loadAsset(env, request, path, { conditional: true });
   if (res.status !== 304 && !res.ok) return new Response(SAY.notFound, { status: 404, headers: { "cache-control": "no-store" } });
   const out = new Headers(res.headers);
   out.set("cache-control", cacheControl);
@@ -86,7 +82,7 @@ async function asset(env, request, path, cacheControl) {
 
 /** An HTML page with the public Turnstile site key filled in. */
 async function page(env, request, path) {
-  const res = await env.ASSETS.fetch(new Request(new URL(path, request.url), { method: "GET" }));
+  const res = await loadAsset(env, request, path);
   if (!res.ok) return new Response(SAY.notFound, { status: 404 });
   const html = (await res.text()).replaceAll("__TURNSTILE_SITE_KEY__", env.TURNSTILE_SITE_KEY || "");
   return new Response(request.method === "HEAD" ? null : html, {
