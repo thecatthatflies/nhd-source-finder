@@ -878,3 +878,18 @@ legend {
     margin: 0.2em 0 0.9em 0.5in;
   }
 }
+
+@media (max-width: 34rem) {
+  /* Related topics scroll sideways instead of eating the whole first screen. */
+  .related {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -1rem;
+    padding: 0.1rem 1rem 0.3rem;
+  }
+  .related > * {
+    flex: none;
+    white-space: nowrap;
+  }
+}
