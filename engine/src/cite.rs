@@ -205,3 +205,51 @@ pub fn cite(r: &Record) -> Citations {
     ch.push_str(&end_dot(&u));
     Citations { mla, chicago: ch }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn book() -> Record {
+        Record {
+            title: "The Cuban Missile Crisis.".into(),
+            authors: vec!["Jane Q. Smith".into()],
+            media: Media::Book,
+            publisher: Some("Oxford University Press".into()),
+            year: Some(2012),
+            url: "https://example.org/cuban-missile-crisis".into(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn mla_book_has_inverted_author_italic_title_and_publisher() {
+        let c = cite(&book());
+        assert!(c.mla.starts_with("Smith, Jane Q. *The Cuban Missile Crisis*. Oxford University Press, 2012"));
+        assert!(c.mla.contains("example.org/cuban-missile-crisis"));
+        assert!(c.mla.contains("Accessed "));
+    }
+
+    #[test]
+    fn chicago_book_has_publisher_and_year() {
+        let c = cite(&book());
+        assert!(c.chicago.starts_with("Smith, Jane Q. *The Cuban Missile Crisis*. Oxford University Press, 2012."));
+    }
+
+    #[test]
+    fn article_title_goes_in_quotes() {
+        let r = Record {
+            title: "Thirteen Days Revisited".into(),
+            authors: vec!["Ana Lopez".into()],
+            media: Media::Article,
+            container: Some("Journal of Cold War Studies".into()),
+            year: Some(2004),
+            url: "https://example.org/a".into(),
+            ..Default::default()
+        };
+        let c = cite(&r);
+        assert!(c.mla.contains("\u{201c}Thirteen Days Revisited.\u{201d}"));
+        assert!(c.mla.contains("*Journal of Cold War Studies*"));
+        assert!(c.chicago.contains("\u{201c}Thirteen Days Revisited.\u{201d}"));
+    }
+}
