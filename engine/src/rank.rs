@@ -306,17 +306,25 @@ pub fn classify(r: &Record, event: Option<(i32, i32)>, window: i32) -> Kind {
             reasons: vec!["Encyclopedia or reference work: summarizes other sources".into()],
         };
     }
+    // What kind of thing it is only hints at "made at the time". Without the event's years we
+    // can't know when "the time" was, so a hint alone never calls anything primary.
+    let mut media_bonus = 0.0f64;
     match r.media {
-        Media::Newspaper => { p += 2.0; reasons.push("Newspaper page (period reporting)".into()); }
-        Media::Manuscript => { p += 2.0; reasons.push("Manuscript or archival document".into()); }
-        Media::Image => { p += 1.3; reasons.push("Photograph, print or other image".into()); }
-        Media::Audio => { p += 1.3; reasons.push("Audio recording".into()); }
-        Media::Video => { p += 1.0; reasons.push("Film or video".into()); }
-        Media::Map => { p += 1.0; reasons.push("Map".into()); }
+        Media::Newspaper => { media_bonus = 2.0; reasons.push("Newspaper page (period reporting)".into()); }
+        Media::Manuscript => { media_bonus = 2.0; reasons.push("Manuscript or archival document".into()); }
+        Media::Image => { media_bonus = 1.3; reasons.push("Photograph, print or other image".into()); }
+        Media::Audio => { media_bonus = 1.3; reasons.push("Audio recording".into()); }
+        Media::Video => { media_bonus = 1.0; reasons.push("Film or video".into()); }
+        Media::Map => { media_bonus = 1.0; reasons.push("Map".into()); }
         Media::Article => { p -= 1.0; reasons.push("Scholarly article (usually analysis, unless written at the time)".into()); }
         Media::Web => { p -= 0.6; reasons.push("Web page".into()); }
         _ => {}
     }
+    if event.is_none() && media_bonus > 0.0 {
+        media_bonus = media_bonus.min(0.9);
+        reasons.push("Add the years your topic happened to tell if it was made then".into());
+    }
+    p += media_bonus;
     if r.peer_reviewed {
         p -= 0.3;
     }
@@ -365,6 +373,24 @@ mod tests {
     fn tokenize_drops_stop_words_and_punctuation() {
         assert_eq!(tokenize("The Cuban Missile Crisis, 1962!"), vec!["cuban", "missile", "crisis", "1962"]);
         assert!(tokenize("a an the of").is_empty());
+    }
+
+    fn recording(year: i32) -> Record {
+        Record { title: "Old Shoe live".into(), media: Media::Audio, year: Some(year), source: "internet_archive".into(), ..Default::default() }
+    }
+
+    #[test]
+    fn a_recording_is_not_called_primary_when_we_dont_know_the_event() {
+        let k = classify(&recording(2014), None, 10);
+        assert!(k.label != "primary" && k.label != "likely_primary", "{}", k.label);
+    }
+
+    #[test]
+    fn a_recording_from_the_time_is_primary_and_a_later_one_is_not() {
+        let from_then = classify(&recording(1936), Some((1930, 1939)), 10);
+        assert!(from_then.label == "primary" || from_then.label == "likely_primary", "{}", from_then.label);
+        let much_later = classify(&recording(2014), Some((1930, 1939)), 10);
+        assert!(!matches!(much_later.label.as_str(), "primary" | "likely_primary"), "{}", much_later.label);
     }
 
     #[test]
