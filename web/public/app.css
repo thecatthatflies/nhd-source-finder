@@ -643,9 +643,12 @@ legend {
 .dlg-body {
   padding: 1.1rem 1.25rem;
   overflow: auto;
+  min-height: 0;
   display: grid;
   gap: 1rem;
   align-content: start;
+  /* Rows keep their natural height; the body scrolls instead of squashing its contents. */
+  grid-auto-rows: max-content;
 }
 .dlg-foot {
   display: flex;
