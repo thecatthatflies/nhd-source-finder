@@ -25,6 +25,7 @@ const SAY = {
   badRequest: "That request didn't look right.",
   notFound: "We couldn't find that.",
   method: "That isn't allowed here.",
+  paused: "Source Finder is taking a break. Please check back soon.",
 };
 
 export default {
@@ -45,6 +46,11 @@ function configured(env) {
 async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
+
+  // Emergency off switch: set PAUSED=true on the Worker and everything stops, no redeploy needed.
+  if (env.PAUSED === "true") {
+    return new Response(SAY.paused, { status: 503, headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "600", "cache-control": "no-store" } });
+  }
 
   if (!configured(env)) {
     return path.startsWith("/api/")
@@ -110,6 +116,10 @@ function checkFailed(result) {
 async function api(request, env, url) {
   const ip = request.headers.get("cf-connecting-ip") || "";
   const ua = request.headers.get("user-agent") || "";
+
+  // Browsers say where a request came from. Anything triggered by another website is refused.
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin") return json({ error: SAY.badRequest }, 403);
 
   if (url.pathname === "/api/session") return startSession(request, env, url, ip, ua);
 

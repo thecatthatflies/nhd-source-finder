@@ -284,3 +284,19 @@ test("a worker with neither assets nor a base address says it is not set up", as
   const res = await worker.fetch(req("/"), makeEnv({ ASSETS: undefined }));
   assert.equal(res.status, 503);
 });
+
+test("requests triggered by another website are refused", async () => {
+  const env = makeEnv();
+  const res = await worker.fetch(req("/api/search?q=x", { headers: { "sec-fetch-site": "cross-site" } }), env);
+  assert.equal(res.status, 403);
+  const own = await worker.fetch(req("/api/search?q=x", { headers: { "sec-fetch-site": "same-origin" } }), env);
+  assert.equal(own.status, 401, "same-origin requests carry on to the session check");
+});
+
+test("the off switch stops everything", async () => {
+  const env = makeEnv({ PAUSED: "true" });
+  for (const path of ["/", "/api/search?q=x", "/gate.css"]) {
+    const res = await worker.fetch(req(path), env);
+    assert.equal(res.status, 503, path);
+  }
+});
